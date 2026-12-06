@@ -1,0 +1,11 @@
+# load test 'before' - 2026-12-06T07:56:35Z - target=floci region=ap-southeast-1
+# Floci Lambda runtime port range: FLOCI_SERVICES_LAMBDA_RUNTIME_API_MAX_PORT=9209 FLOCI_SERVICES_LAMBDA_RUNTIME_API_BASE_PORT=9200 
+[13:56:37 +  0.99s] Load test 'before': stages [5, 15, 30] VUs x 30s  {"api": "http://localhost:4566/_aws/execute-api/3da76dc2a4/$default"}
+[13:56:37 +  1.25s] Fresh exam created for this run  {"exam": "exam-6e40264ea4b5"}
+[13:57:08 + 32.70s] stage 1: 5 VUs  {"requests": 2060, "ok": 2060, "errors_5xx": 0, "success": "100.0%", "rps": 68.7, "p50_ms": 56, "p95_ms": 89}
+[13:57:43 + 67.35s] stage 2: 15 VUs  {"requests": 5238, "ok": 1551, "errors_5xx": 3687, "success": "29.6%", "rps": 51.7, "p50_ms": 123, "p95_ms": 215}
+[13:58:16 +100.28s] stage 3: 30 VUs  {"requests": 10169, "ok": 1020, "errors_5xx": 9149, "success": "10.0%", "rps": 34.0, "p50_ms": 147, "p95_ms": 247}
+[13:58:20 +104.26s] Reading the run back from CloudWatch
+[13:58:24 +108.45s] CloudWatch per stage  {"stages": [{"vus": 5, "cw_ok": 2059, "cw_5xx": 0, "cw_other_errors": 0, "cw_ok_per_s": 65.5, "cw_error_rate": "0.0%"}, {"vus": 15, "cw_ok": 1551, "cw_5xx": 3687, "cw_other_errors": 0, "cw_ok_per_s": 44.8, "cw_error_rate": "70.4%"}, {"vus": 30, "cw_ok": 1015, "cw_5xx": 9149, "cw_other_errors": 0, "cw_ok_per_s": 30.8, "cw_error_rate": "90.0%"}]}
+[13:58:24 +108.45s] CloudWatch 5 s timeline from run start (ok/5xx)  {"series": "0s:87/0 5s:279/0 10s:419/0 15s:419/0 20s:425/0 25s:400/0 30s:199/45 35s:230/543 40s:217/843 45s:203/545 50s:316/645 55s:285/695 60s:131/371 65s:132/1261 70s:152/1716 75s:149/1658 80s:161/1691 85s:129/1447 90s:195/1043 95s:103/333"}
+[13:58:24 +108.45s] Root cause signal  {"api_lambda_ApiErrors": 0, "floci_port_pool_exhausted": 12836}
