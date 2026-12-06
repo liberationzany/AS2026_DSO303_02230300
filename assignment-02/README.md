@@ -22,7 +22,6 @@ deliverables table), so each part can be opened on its own.
 4. [Deployment and CI/CD](#4-deployment-and-cicd)
 5. [Floci and AWS differences](#5-floci-and-aws-differences)
 6. [Cloud Architecture Lab](#6-cloud-architecture-lab)
-7. [Demo video](#7-demo-video)
 
 ## Deliverables
 
@@ -460,14 +459,3 @@ walkthrough 2 variant), so the diagram and the stack stay in step.
 **Analyze scorecard: Resilient**
 
 ![Analyze scorecard: Resilient](evidence/cloud-architecture-lab/06-analyze-scorecard.png)
-
-## 7. Demo video
-
-Suggested 5-minute run, using commands from this README:
-
-1. `deploy.sh` output, then the CloudFormation stacks and resources in the console or CLI (`aws cloudformation list-stack-resources`).
-2. Frontend: sign in as `student01`, open the exam, answer, wait for "Saved", reload the tab and show the answers restored, then submit.
-3. Sign in as `tutor1`: release results; the student sees the mark.
-4. Upload a 40 MB PDF as a student. Show the object (`aws s3api head-object`: KMS, version ID), the tutor email (`curl localhost:4566/_aws/ses`) and the submissions table.
-5. `simulate.sh az-failure`: watch the failover line and the 100 % success after it.
-6. Push a small change to `main` and show the Actions run redeploying.

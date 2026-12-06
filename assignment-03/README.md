@@ -27,8 +27,7 @@ for: `architecture/`, `docs/cost-report.md` and `infra/`.
    * [2.9 Feasibility verdict](#29-feasibility-verdict)
 3. [Failure tests: RPO and RTO](#3-failure-tests-rpo-and-rto) (Task 3)
 4. [AWS Pricing Calculator](#4-aws-pricing-calculator)
-5. [Demo video](#5-demo-video)
-6. [Layout and how to reproduce](#6-layout-and-how-to-reproduce)
+5. [Layout and how to reproduce](#5-layout-and-how-to-reproduce)
 
 ## Summary and verdict
 
@@ -548,22 +547,7 @@ How the lines are labelled:
 | `BASELINE` | The Assignment 2 design as built |
 | `SERVICE COMPARISON` / `REGION COMPARISON` | Alternatives |
 
-## 5. Demo video
-
-_Link to be added._ The brief asks for at most 5 minutes, in your own voice, **showing one failure test and the load
-test**. Suggested script:
-1. (0:00–0:40) The summary table and verdict on this page, then the revised Cloud Architecture Lab design with its SPOF
-   labels.
-2. (0:40–1:20) The calculator estimate: normal and exam lines, and the baseline against the optimised Aurora and
-   CloudWatch lines.
-3. (1:20–3:00) **Load test, live:** `./assignment-03/loadtest/run.sh demo --stages 5,15 --seconds 20`. Then show the
-   CloudWatch before/after chart and explain the proof: 12,836 = 3,687 + 9,149 port-pool errors, and the API's own
-   `ApiErrors` = 0.
-4. (3:00–4:15) **Failure test, live:** `./assignment-03/infra/run.sh file-deleted`, which takes about 10 s and shows
-   the 404, the recovery and the identical ETag. Then show the F1–F4 RPO/RTO table.
-5. (4:15–5:00) Close on the three optimisations, the $503 a month result, and the Mumbai recommendation.
-
-## 6. Layout and how to reproduce
+## 5. Layout and how to reproduce
 
 ### Layout
 
@@ -576,7 +560,7 @@ assignment-03/
 ├── infra/                         failure tests (failure_tests.py, run.sh) and the scenarios write-up
 ├── loadtest/                      loadtest.py, run.sh, chart.py (CloudWatch → PNG)
 └── evidence/
-    ├── pricing-calculator/        calculator lines (CSV), model output
+    ├── pricing-calculator/        calculator lines (CSV), calculator export (CSV, PDF), screenshots, model output
     ├── load-test/                 before/after transcripts, JSON, CloudWatch chart
     ├── failure-tests/             F1–F4 transcripts
     └── region-latency/            Bhutan → AWS Regions round-trip times
