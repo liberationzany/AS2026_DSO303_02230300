@@ -109,7 +109,9 @@ switches on `TARGET=floci`:
 | API authorizer | Cognito JWT authorizer on API Gateway | Lambda validates the token with Cognito `GetUser` (`UseJwtAuthorizer=false`) | Floci's tokens are not verifiable by a JWT authorizer |
 | CloudFront | Serves SPA and `/api/*` | Created (control plane only). The SPA is served from S3 at `localhost:4566` and calls the API URL directly. | Floci has no CloudFront data plane |
 | DB host and S3 URLs | Cluster endpoint; S3 virtual-host URLs | `DbHostOverride=floci`, `PublicS3Endpoint=http://localhost:4566` | Lambda containers reach the DB through the `floci` host; the browser reaches S3 on localhost |
-| Instance class | `db.r6g.large` | `db.t4g.medium` | Local resource use |
+| Instance class | `db.serverless` (Aurora Serverless v2, 0.5–16 ACU; changed in Assignment 3, was `db.r6g.large`) | `db.t4g.medium` | Local resource use |
+| Custom metrics | Embedded Metric Format log lines (`MetricsMode=emf`), no API calls | `PutMetricData` (`MetricsMode=api`) | Floci builds no metrics from EMF lines (checked: 0 metrics from a test line) |
+| X-Ray sampling | `AWS::XRay::SamplingRule` in the template (1 % + 1/s) | Same rule created through the X-Ray API by `deploy.sh` | Floci's CloudFormation skips the resource type |
 | Lambda concurrency | Account limit (1,000) | Runtime API port pool, raised from 10 to 50 containers in `aws-floci-course/docker-compose.yml` | At 10, 19 concurrent students produced 500s. This is the bottleneck used in Assignment 3. |
 
 ## Cloud Architecture Lab

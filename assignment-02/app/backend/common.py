@@ -137,8 +137,23 @@ def new_id(prefix):
 
 
 # --------------------------------------------------------------------------- telemetry
+METRICS_MODE = os.environ.get("METRICS_MODE", "emf")
+
+
 def metric(name, value=1, unit="Count", **dims):
-    """Emit one custom metric. Best-effort: telemetry must never break a request."""
+    """Emit one custom metric. Best-effort: telemetry must never break a request.
+
+    emf (default, AWS): one Embedded Metric Format log line. CloudWatch Logs turns it into the same
+    metric with no API call, so there is no PutMetricData charge ($0.01 per 1,000) and no NAT hop.
+    api (Floci): PutMetricData, because the emulator does not build metrics from log lines.
+    """
+    if METRICS_MODE == "emf":
+        print(json.dumps({
+            "_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
+                "Namespace": "ExamPlatform", "Dimensions": [sorted(dims)],
+                "Metrics": [{"Name": name, "Unit": unit}]}]},
+            name: value, **{k: str(v) for k, v in dims.items()}}))
+        return
     try:
         client("cloudwatch").put_metric_data(
             Namespace="ExamPlatform",

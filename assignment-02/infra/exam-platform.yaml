@@ -46,7 +46,25 @@ Parameters:
       script passes a generated password and the template stores it in Secrets Manager.
   AuroraInstanceClass:
     Type: String
-    Default: db.r6g.large
+    Default: db.serverless
+    Description: >-
+      db.serverless = Aurora Serverless v2 (Assignment 3: scales 0.5-16 ACU, so normal months stop
+      paying for two idle db.r6g.large). A provisioned class (e.g. db.r6g.large) still works.
+  AuroraMinAcu:
+    Type: Number
+    Default: 0.5
+  AuroraMaxAcu:
+    Type: Number
+    Default: 16
+  MetricsMode:
+    Type: String
+    Default: emf
+    AllowedValues: [emf, api]
+    Description: emf = custom metrics as Embedded Metric Format log lines (no PutMetricData calls); api only for Floci.
+  TraceSamplingRate:
+    Type: Number
+    Default: 0.01
+    Description: X-Ray sampling rule for the API (Assignment 3; the default rule traces ~15-30 % of requests).
   ProvisionedConcurrency:
     Type: Number
     Default: 0
@@ -57,6 +75,7 @@ Conditions:
   HasPublicS3: !Not [!Equals [!Ref PublicS3Endpoint, '']]
   WarmApi: !Not [!Equals [!Ref ProvisionedConcurrency, 0]]
   ManagedDbSecret: !Equals [!Ref DbMasterPassword, '']
+  ServerlessDb: !Equals [!Ref AuroraInstanceClass, db.serverless]
   SuppliedDbSecret: !Not [!Condition ManagedDbSecret]
 
 Mappings:
@@ -247,6 +266,10 @@ Resources:
       PreferredBackupWindow: '18:00-19:00'   # 02:00-03:00 Bhutan time, outside exam hours
       DeletionProtection: false          # true in production; false so the course stack can be torn down
       EnableCloudwatchLogsExports: [postgresql]
+      ServerlessV2ScalingConfiguration: !If
+        - ServerlessDb
+        - {MinCapacity: !Ref AuroraMinAcu, MaxCapacity: !Ref AuroraMaxAcu}
+        - !Ref 'AWS::NoValue'
   AuroraWriterA:
     Type: AWS::RDS::DBInstance
     Properties:
@@ -565,6 +588,22 @@ Resources:
           USER_POOL_ID: !Ref UserPool
           USER_POOL_CLIENT_ID: !Ref UserPoolClient
           MAIL_FROM: !Ref MailFrom
+          METRICS_MODE: !Ref MetricsMode
+  ApiTraceSampling:
+    Type: AWS::XRay::SamplingRule
+    Properties:
+      SamplingRule:
+        RuleName: !Sub '${Env}-api-1pct'
+        Priority: 100
+        FixedRate: !Ref TraceSamplingRate
+        ReservoirSize: 1          # plus one trace per second, so a quiet hour still has traces
+        ServiceName: '*'
+        ServiceType: '*'
+        Host: '*'
+        HTTPMethod: '*'
+        URLPath: '*'
+        ResourceARN: '*'
+        Version: 1
   ApiVersion:
     Type: AWS::Lambda::Version
     Condition: WarmApi

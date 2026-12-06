@@ -169,7 +169,8 @@ def start_exam(who, exam_id):
         answers.put_item(Item=meta, ConditionExpression="attribute_not_exists(attempt_id)")
         rows("INSERT INTO attempts (attempt_id, exam_id, username, status) VALUES (:a, :e, :u, 'in_progress') "
              "ON CONFLICT (attempt_id) DO NOTHING", a=attempt_id, e=exam_id, u=who["username"])
-        metric("ExamStarts", exam=exam_id)
+        metric("ExamStarts")   # no per-exam dimension: each exam id would be a new billed metric
+        log(event="exam_start", exam=exam_id, attempt=attempt_id)
     saved = answers.query(KeyConditionExpression="attempt_id = :a",
                           ExpressionAttributeValues={":a": attempt_id})["Items"]
     qs = rows("SELECT question_no, kind, prompt, options, marks FROM questions WHERE exam_id = :e "

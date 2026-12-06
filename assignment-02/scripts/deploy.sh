@@ -42,12 +42,13 @@ PARAMS=(Env="$ENV_NAME" ArtifactBucket="$ART" CodeKey="$CODE_KEY")
 if [ "$TARGET" = floci ]; then
   # Floci differences, each documented in README "Floci vs AWS": the browser reaches S3 at
   # localhost, Lambdas reach the DB through the floci host, Floci's Cognito tokens are not
-  # verifiable by an API Gateway JWT authorizer (the Lambda verifies them with GetUser instead).
+  # verifiable by an API Gateway JWT authorizer (the Lambda verifies them with GetUser instead), and
+  # Floci does not build metrics from EMF log lines, so the Lambdas call PutMetricData there.
   mkdir -p "$A2/.local"
   [ -f "$A2/.local/db.env" ] || python -c "import secrets;print('DB_MASTER_PASSWORD='+secrets.token_urlsafe(24).replace('-','x').replace('_','y'))" > "$A2/.local/db.env"
   # shellcheck disable=SC1091
   source "$A2/.local/db.env"
-  PARAMS+=(PublicS3Endpoint="http://localhost:4566" DbHostOverride="floci" UseJwtAuthorizer=false
+  PARAMS+=(PublicS3Endpoint="http://localhost:4566" DbHostOverride="floci" UseJwtAuthorizer=false MetricsMode=api
            AuroraInstanceClass=db.t4g.medium DbMasterPassword="$DB_MASTER_PASSWORD")
 fi
 log "Deploying regional stack $STACK"
@@ -74,6 +75,12 @@ if [ "$TARGET" = floci ]; then
     log "Floci: enabling point-in-time recovery on $TABLE"
     aws dynamodb update-continuous-backups --table-name "$TABLE" \
       --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true >/dev/null
+  fi
+  # Floci's CloudFormation skips AWS::XRay::SamplingRule (Assignment 3: 1 % API trace sampling);
+  # its X-Ray API accepts the same rule.
+  if ! aws xray get-sampling-rules --query 'SamplingRuleRecords[].SamplingRule.RuleName' --output text | grep -qw "${ENV_NAME}-api-1pct"; then
+    log "Floci: creating X-Ray sampling rule ${ENV_NAME}-api-1pct"
+    aws xray create-sampling-rule --sampling-rule "{\"RuleName\":\"${ENV_NAME}-api-1pct\",\"Priority\":100,\"FixedRate\":0.01,\"ReservoirSize\":1,\"ServiceName\":\"*\",\"ServiceType\":\"*\",\"Host\":\"*\",\"HTTPMethod\":\"*\",\"URLPath\":\"*\",\"ResourceARN\":\"*\",\"Version\":1}" >/dev/null
   fi
   # Floci's CloudFormation also ignores AvailabilityZone on AWS::RDS::DBInstance, placing both
   # instances in AZ-a; the RDS API honours it, so the reader is re-created in AZ-b (same id, so
