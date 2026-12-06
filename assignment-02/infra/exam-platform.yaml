@@ -1,0 +1,895 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Online exam and assignment platform - regional stack (ap-southeast-1). Two-AZ VPC, Cognito,
+  HTTP API + Lambda, Aurora PostgreSQL (writer AZ-a / reader AZ-b), DynamoDB autosave store,
+  KMS-encrypted S3 uploads with 5-year lifecycle, SQS/SES async processing, CloudWatch alarms,
+  AWS Backup and CloudTrail. The edge layer (WAF, CloudFront, Route 53) is edge.yaml in us-east-1.
+
+Parameters:
+  Env:
+    Type: String
+    Default: exam
+    AllowedPattern: '[a-z][a-z0-9-]{1,15}'
+    Description: Prefix for every resource name.
+  ArtifactBucket:
+    Type: String
+    Description: Bucket holding the Lambda deployment package (created by scripts/deploy.sh).
+  CodeKey:
+    Type: String
+    Description: S3 key of the Lambda package; a new key per build forces a code update.
+  MailFrom:
+    Type: String
+    Default: noreply@exams.example.edu
+  OpsEmail:
+    Type: String
+    Default: cloud-ops@example.edu
+  PublicS3Endpoint:
+    Type: String
+    Default: ''
+    Description: Floci only - host-reachable S3 endpoint for presigned URLs. Empty on AWS.
+  DbHostOverride:
+    Type: String
+    Default: ''
+    Description: Floci only - DB host as seen from Lambda containers. Empty on AWS.
+  UseJwtAuthorizer:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Cognito JWT authorizer on the HTTP API (false only where tokens cannot be verified by API Gateway).
+  DbMasterPassword:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: >-
+      Leave empty on AWS: RDS then generates, stores and rotates the master password itself
+      (ManageMasterUserPassword). Floci's RDS emulation ignores that flag, so on Floci the deploy
+      script passes a generated password and the template stores it in Secrets Manager.
+  AuroraInstanceClass:
+    Type: String
+    Default: db.r6g.large
+  ProvisionedConcurrency:
+    Type: Number
+    Default: 0
+    Description: Pre-warmed API Lambda environments; raise to ~50 for exam windows.
+
+Conditions:
+  JwtAuth: !Equals [!Ref UseJwtAuthorizer, 'true']
+  HasPublicS3: !Not [!Equals [!Ref PublicS3Endpoint, '']]
+  WarmApi: !Not [!Equals [!Ref ProvisionedConcurrency, 0]]
+  ManagedDbSecret: !Equals [!Ref DbMasterPassword, '']
+  SuppliedDbSecret: !Not [!Condition ManagedDbSecret]
+
+Mappings:
+  Net:
+    Cidr: {Vpc: 10.20.0.0/16, PubA: 10.20.0.0/24, PubB: 10.20.1.0/24, AppA: 10.20.10.0/24,
+           AppB: 10.20.11.0/24, DataA: 10.20.20.0/24, DataB: 10.20.21.0/24}
+
+Resources:
+  # ===================================================================== network
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !FindInMap [Net, Cidr, Vpc]
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: !Sub '${Env}-vpc'}]
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties: {Tags: [{Key: Name, Value: !Sub '${Env}-igw'}]}
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw}
+
+  PublicA:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, PubA], AvailabilityZone: !Select [0, !GetAZs ''], MapPublicIpOnLaunch: false, Tags: [{Key: Name, Value: !Sub '${Env}-public-a'}]}
+  PublicB:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, PubB], AvailabilityZone: !Select [1, !GetAZs ''], MapPublicIpOnLaunch: false, Tags: [{Key: Name, Value: !Sub '${Env}-public-b'}]}
+  AppA:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, AppA], AvailabilityZone: !Select [0, !GetAZs ''], Tags: [{Key: Name, Value: !Sub '${Env}-app-a'}]}
+  AppB:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, AppB], AvailabilityZone: !Select [1, !GetAZs ''], Tags: [{Key: Name, Value: !Sub '${Env}-app-b'}]}
+  DataA:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, DataA], AvailabilityZone: !Select [0, !GetAZs ''], Tags: [{Key: Name, Value: !Sub '${Env}-data-a'}]}
+  DataB:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Vpc, CidrBlock: !FindInMap [Net, Cidr, DataB], AvailabilityZone: !Select [1, !GetAZs ''], Tags: [{Key: Name, Value: !Sub '${Env}-data-b'}]}
+
+  PublicRt:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc, Tags: [{Key: Name, Value: !Sub '${Env}-public-rt'}]}
+  PublicDefault:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties: {RouteTableId: !Ref PublicRt, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Igw}
+  PublicAAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRt}
+  PublicBAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicB, RouteTableId: !Ref PublicRt}
+
+  # One NAT gateway per AZ so losing AZ-a does not cut AZ-b's egress (Assignment 3 revisits the cost).
+  NatEipA:
+    Type: AWS::EC2::EIP
+    Properties: {Domain: vpc}
+  NatEipB:
+    Type: AWS::EC2::EIP
+    Properties: {Domain: vpc}
+  NatA:
+    Type: AWS::EC2::NatGateway
+    Properties: {SubnetId: !Ref PublicA, AllocationId: !GetAtt NatEipA.AllocationId, Tags: [{Key: Name, Value: !Sub '${Env}-nat-a'}]}
+  NatB:
+    Type: AWS::EC2::NatGateway
+    Properties: {SubnetId: !Ref PublicB, AllocationId: !GetAtt NatEipB.AllocationId, Tags: [{Key: Name, Value: !Sub '${Env}-nat-b'}]}
+
+  PrivateRtA:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc, Tags: [{Key: Name, Value: !Sub '${Env}-private-rt-a'}]}
+  PrivateRtB:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc, Tags: [{Key: Name, Value: !Sub '${Env}-private-rt-b'}]}
+  PrivateDefaultA:
+    Type: AWS::EC2::Route
+    Properties: {RouteTableId: !Ref PrivateRtA, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref NatA}
+  PrivateDefaultB:
+    Type: AWS::EC2::Route
+    Properties: {RouteTableId: !Ref PrivateRtB, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref NatB}
+  AppAAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref AppA, RouteTableId: !Ref PrivateRtA}
+  AppBAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref AppB, RouteTableId: !Ref PrivateRtB}
+  # Data subnets get no default route at all: the database has no path to or from the internet.
+  DataRt:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc, Tags: [{Key: Name, Value: !Sub '${Env}-data-rt'}]}
+  DataAAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref DataA, RouteTableId: !Ref DataRt}
+  DataBAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref DataB, RouteTableId: !Ref DataRt}
+
+  # Gateway endpoints are free and keep S3 / DynamoDB traffic (the two busiest) off the NAT.
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      VpcEndpointType: Gateway
+      RouteTableIds: [!Ref PrivateRtA, !Ref PrivateRtB]
+  DynamoEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.dynamodb'
+      VpcEndpointType: Gateway
+      RouteTableIds: [!Ref PrivateRtA, !Ref PrivateRtB]
+
+  LambdaSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${Env}-lambda-sg'
+      GroupDescription: Exam platform Lambdas - egress only
+      VpcId: !Ref Vpc
+      SecurityGroupEgress: [{IpProtocol: '-1', CidrIp: 0.0.0.0/0}]
+  DbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${Env}-db-sg'
+      GroupDescription: Aurora - PostgreSQL from the Lambda security group only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref LambdaSg}
+
+  # ===================================================================== keys
+  DataKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Exam platform data key (S3, DynamoDB, Aurora, SQS, logs, backups)
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdmin
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: AwsServicesInThisAccount
+            Effect: Allow
+            Principal: {Service: [!Sub 'logs.${AWS::Region}.amazonaws.com', s3.amazonaws.com, sqs.amazonaws.com, sns.amazonaws.com]}
+            Action: ['kms:Encrypt', 'kms:Decrypt', 'kms:ReEncrypt*', 'kms:GenerateDataKey*', 'kms:DescribeKey']
+            Resource: '*'
+  DataKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties: {AliasName: !Sub 'alias/${Env}-data', TargetKeyId: !Ref DataKey}
+
+  SuppliedSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: SuppliedDbSecret
+    Properties:
+      Name: !Sub '${Env}/aurora/master'
+      KmsKeyId: !Ref DataKey
+      SecretString: !Sub '{"username":"examadmin","password":"${DbMasterPassword}"}'
+
+  # ===================================================================== data
+  DbSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: !Sub '${Env}-db-subnets'
+      DBSubnetGroupDescription: Aurora data subnets in two AZs
+      SubnetIds: [!Ref DataA, !Ref DataB]
+  Aurora:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBClusterIdentifier: !Sub '${Env}-aurora'
+      Engine: aurora-postgresql
+      DatabaseName: exams
+      MasterUsername: examadmin
+      # AWS: RDS generates, stores and rotates the password in Secrets Manager.
+      ManageMasterUserPassword: !If [ManagedDbSecret, true, !Ref 'AWS::NoValue']
+      MasterUserSecret: !If [ManagedDbSecret, {KmsKeyId: !Ref DataKey}, !Ref 'AWS::NoValue']
+      MasterUserPassword: !If [ManagedDbSecret, !Ref 'AWS::NoValue', !Ref DbMasterPassword]
+      DBSubnetGroupName: !Ref DbSubnets
+      VpcSecurityGroupIds: [!Ref DbSg]
+      StorageEncrypted: true
+      KmsKeyId: !Ref DataKey
+      BackupRetentionPeriod: 35          # continuous backup -> point-in-time restore, RPO ~5 min
+      PreferredBackupWindow: '18:00-19:00'   # 02:00-03:00 Bhutan time, outside exam hours
+      DeletionProtection: false          # true in production; false so the course stack can be torn down
+      EnableCloudwatchLogsExports: [postgresql]
+  AuroraWriterA:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: !Sub '${Env}-aurora-a'
+      DBClusterIdentifier: !Ref Aurora
+      Engine: aurora-postgresql
+      DBInstanceClass: !Ref AuroraInstanceClass
+      AvailabilityZone: !Select [0, !GetAZs '']
+      PubliclyAccessible: false
+      PromotionTier: 0
+  AuroraReaderB:
+    Type: AWS::RDS::DBInstance
+    DependsOn: AuroraWriterA
+    Properties:
+      DBInstanceIdentifier: !Sub '${Env}-aurora-b'
+      DBClusterIdentifier: !Ref Aurora
+      Engine: aurora-postgresql
+      DBInstanceClass: !Ref AuroraInstanceClass
+      AvailabilityZone: !Select [1, !GetAZs '']
+      PubliclyAccessible: false
+      PromotionTier: 0                   # same tier as the writer: it is the failover target
+
+  AnswersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${Env}-answers'
+      BillingMode: PAY_PER_REQUEST        # absorbs the 0 -> 3,000-student spike with no capacity planning
+      AttributeDefinitions:
+        - {AttributeName: attempt_id, AttributeType: S}
+        - {AttributeName: item, AttributeType: S}
+      KeySchema:
+        - {AttributeName: attempt_id, KeyType: HASH}
+        - {AttributeName: item, KeyType: RANGE}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+      SSESpecification: {SSEEnabled: true, SSEType: KMS, KMSMasterKeyId: !Ref DataKey}
+
+  # ===================================================================== storage
+  LogsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${Env}-logs-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      BucketEncryption: {ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]}
+      LifecycleConfiguration:
+        Rules: [{Id: expire-logs, Status: Enabled, ExpirationInDays: 400}]
+  LogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CloudTrailAclCheck
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt LogsBucket.Arn
+          - Sid: CloudTrailWrite
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub '${LogsBucket.Arn}/cloudtrail/AWSLogs/${AWS::AccountId}/*'
+            Condition: {StringEquals: {'s3:x-amz-acl': bucket-owner-full-control}}
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt LogsBucket.Arn, !Sub '${LogsBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${Env}-frontend-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      BucketEncryption: {ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]}
+      VersioningConfiguration: {Status: Enabled}
+
+  SubmissionEventsDlq:
+    Type: AWS::SQS::Queue
+    Properties: {QueueName: !Sub '${Env}-submission-events-dlq', MessageRetentionPeriod: 1209600, KmsMasterKeyId: !Ref DataKey}
+  SubmissionEvents:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Env}-submission-events'
+      VisibilityTimeout: 180
+      KmsMasterKeyId: !Ref DataKey
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt SubmissionEventsDlq.Arn, maxReceiveCount: 5}
+  SubmissionEventsPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref SubmissionEvents]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: s3.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt SubmissionEvents.Arn
+            Condition: {StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}}
+
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    DependsOn: SubmissionEventsPolicy
+    DeletionPolicy: Retain               # five-year records: never deleted with the stack
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${Env}-uploads-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: 'aws:kms', KMSMasterKeyID: !Ref DataKey}
+            BucketKeyEnabled: true       # one KMS call per bucket key, not per object: cuts KMS request cost
+      LifecycleConfiguration:
+        Rules:
+          - Id: five-year-retention
+            Status: Enabled
+            Prefix: submissions/
+            Transitions:
+              - {StorageClass: STANDARD_IA, TransitionInDays: 30}     # marking happens in the first month
+              - {StorageClass: GLACIER_IR, TransitionInDays: 180}     # appeals window: still millisecond access
+              - {StorageClass: DEEP_ARCHIVE, TransitionInDays: 365}   # audit-only years 2-5
+            ExpirationInDays: 1830                                    # 5 years + 5 days grace
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+          - Id: abort-incomplete-multipart
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 2}
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT]
+            AllowedOrigins: ['*']
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+      NotificationConfiguration:
+        QueueConfigurations:
+          - Event: 's3:ObjectCreated:*'
+            Queue: !GetAtt SubmissionEvents.Arn
+            Filter: {S3Key: {Rules: [{Name: prefix, Value: submissions/}]}}
+  UploadsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref UploadsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt UploadsBucket.Arn, !Sub '${UploadsBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+
+  # ===================================================================== async messaging
+  MarkingDlq:
+    Type: AWS::SQS::Queue
+    Properties: {QueueName: !Sub '${Env}-marking-dlq', MessageRetentionPeriod: 1209600, KmsMasterKeyId: !Ref DataKey}
+  MarkingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Env}-marking'
+      VisibilityTimeout: 180
+      KmsMasterKeyId: !Ref DataKey
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt MarkingDlq.Arn, maxReceiveCount: 5}
+  NotifyDlq:
+    Type: AWS::SQS::Queue
+    Properties: {QueueName: !Sub '${Env}-notify-dlq', MessageRetentionPeriod: 1209600, KmsMasterKeyId: !Ref DataKey}
+  NotifyQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Env}-notify'
+      VisibilityTimeout: 120
+      KmsMasterKeyId: !Ref DataKey
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt NotifyDlq.Arn, maxReceiveCount: 5}
+
+  OpsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${Env}-ops-alarms'
+      KmsMasterKeyId: !Ref DataKey
+      Subscription: [{Protocol: email, Endpoint: !Ref OpsEmail}]
+
+  MailIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties: {EmailIdentity: !Ref MailFrom}
+
+  # ===================================================================== identity
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${Env}-users'
+      UsernameConfiguration: {CaseSensitive: false}
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}   # admins provision accounts; no self sign-up
+      AutoVerifiedAttributes: [email]
+      MfaConfiguration: OPTIONAL
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy: {MinimumLength: 10, RequireLowercase: true, RequireUppercase: true, RequireNumbers: true, RequireSymbols: false}
+      Schema: [{Name: email, AttributeDataType: String, Required: true, Mutable: true}]
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub '${Env}-web'
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      AccessTokenValidity: 4               # hours - covers the longest exam plus buffer
+      IdTokenValidity: 4
+      RefreshTokenValidity: 1              # days
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours, RefreshToken: days}
+      PreventUserExistenceErrors: ENABLED
+  StudentsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: Students, UserPoolId: !Ref UserPool, Precedence: 30}
+  TutorsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: Tutors, UserPoolId: !Ref UserPool, Precedence: 20}
+  AdminsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {GroupName: Admins, UserPoolId: !Ref UserPool, Precedence: 10}
+
+  # ===================================================================== compute
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Env}-lambda-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+        - arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess
+      Policies:
+        - PolicyName: exam-platform-least-privilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rds:DescribeDBClusters        # to find the RDS-managed secret's current ARN
+                Resource: !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:cluster:${Aurora}'
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:rds!cluster-*'
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${Env}/aurora/master-*'
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query, dynamodb:BatchWriteItem]
+                Resource: !GetAtt AnswersTable.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub '${UploadsBucket.Arn}/submissions/*'
+              - Effect: Allow
+                Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: [!GetAtt MarkingQueue.Arn, !GetAtt NotifyQueue.Arn, !GetAtt SubmissionEvents.Arn]
+              - Effect: Allow
+                Action: [kms:Decrypt, kms:GenerateDataKey]
+                Resource: !GetAtt DataKey.Arn
+              - Effect: Allow
+                Action: [ses:SendEmail]
+                Resource: '*'
+                Condition: {StringEquals: {'ses:FromAddress': !Ref MailFrom}}
+              - Effect: Allow
+                Action: [cognito-idp:InitiateAuth, cognito-idp:GetUser, cognito-idp:AdminGetUser,
+                         cognito-idp:AdminListGroupsForUser, cognito-idp:AdminCreateUser,
+                         cognito-idp:AdminSetUserPassword, cognito-idp:AdminAddUserToGroup]
+                Resource: !GetAtt UserPool.Arn
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition: {StringEquals: {'cloudwatch:namespace': ExamPlatform}}
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Env}-api', RetentionInDays: 30}
+  MarkLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Env}-marker', RetentionInDays: 30}
+  SubmissionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Env}-submission-processor', RetentionInDays: 30}
+  NotifyLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Env}-notifier', RetentionInDays: 30}
+  MigrateLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Env}-db-migrate', RetentionInDays: 30}
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [ApiLogs, AuroraWriterA]
+    Properties:
+      FunctionName: !Sub '${Env}-api'
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: api.handler
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 512
+      Timeout: 15
+      TracingConfig: {Mode: Active}
+      VpcConfig: {SubnetIds: [!Ref AppA, !Ref AppB], SecurityGroupIds: [!Ref LambdaSg]}
+      Environment: &env
+        Variables:
+          DB_CLUSTER_ID: !Ref Aurora
+          DB_SECRET_ARN: !If [SuppliedDbSecret, !Ref SuppliedSecret, '']
+          DB_HOST: !GetAtt Aurora.Endpoint.Address
+          DB_PORT: !GetAtt Aurora.Endpoint.Port
+          DB_NAME: exams
+          DB_HOST_OVERRIDE: !Ref DbHostOverride
+          ANSWERS_TABLE: !Ref AnswersTable
+          UPLOAD_BUCKET: !Ref UploadsBucket
+          PUBLIC_S3_ENDPOINT: !If [HasPublicS3, !Ref PublicS3Endpoint, '']
+          MARKING_QUEUE_URL: !Ref MarkingQueue
+          NOTIFY_QUEUE_URL: !Ref NotifyQueue
+          USER_POOL_ID: !Ref UserPool
+          USER_POOL_CLIENT_ID: !Ref UserPoolClient
+          MAIL_FROM: !Ref MailFrom
+  ApiVersion:
+    Type: AWS::Lambda::Version
+    Condition: WarmApi
+    Properties: {FunctionName: !Ref ApiFunction}
+  ApiLiveAlias:
+    Type: AWS::Lambda::Alias
+    Condition: WarmApi
+    Properties:
+      FunctionName: !Ref ApiFunction
+      FunctionVersion: !GetAtt ApiVersion.Version
+      Name: live
+      ProvisionedConcurrencyConfig: {ProvisionedConcurrentExecutions: !Ref ProvisionedConcurrency}
+
+  MarkFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [MarkLogs, AuroraWriterA]
+    Properties:
+      FunctionName: !Sub '${Env}-marker'
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: workers.mark_handler
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 256
+      Timeout: 60
+      ReservedConcurrentExecutions: 20    # protects Aurora connections when 3,000 exams submit at once
+      TracingConfig: {Mode: Active}
+      VpcConfig: {SubnetIds: [!Ref AppA, !Ref AppB], SecurityGroupIds: [!Ref LambdaSg]}
+      Environment: *env
+  SubmissionFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [SubmissionLogs, AuroraWriterA]
+    Properties:
+      FunctionName: !Sub '${Env}-submission-processor'
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: workers.submission_handler
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 256
+      Timeout: 60
+      TracingConfig: {Mode: Active}
+      VpcConfig: {SubnetIds: [!Ref AppA, !Ref AppB], SecurityGroupIds: [!Ref LambdaSg]}
+      Environment: *env
+  NotifyFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [NotifyLogs]
+    Properties:
+      FunctionName: !Sub '${Env}-notifier'
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: workers.notify_handler
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 256
+      Timeout: 60
+      ReservedConcurrentExecutions: 5      # SES sending-rate guard
+      TracingConfig: {Mode: Active}
+      VpcConfig: {SubnetIds: [!Ref AppA, !Ref AppB], SecurityGroupIds: [!Ref LambdaSg]}
+      Environment: *env
+  MigrateFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: [MigrateLogs, AuroraWriterA]
+    Properties:
+      FunctionName: !Sub '${Env}-db-migrate'
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: workers.migrate_handler
+      Code: {S3Bucket: !Ref ArtifactBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 256
+      Timeout: 120
+      VpcConfig: {SubnetIds: [!Ref AppA, !Ref AppB], SecurityGroupIds: [!Ref LambdaSg]}
+      Environment: *env
+
+  MarkingTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties: {EventSourceArn: !GetAtt MarkingQueue.Arn, FunctionName: !Ref MarkFunction, BatchSize: 10, FunctionResponseTypes: [ReportBatchItemFailures]}
+  SubmissionTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties: {EventSourceArn: !GetAtt SubmissionEvents.Arn, FunctionName: !Ref SubmissionFunction, BatchSize: 5, FunctionResponseTypes: [ReportBatchItemFailures]}
+  NotifyTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties: {EventSourceArn: !GetAtt NotifyQueue.Arn, FunctionName: !Ref NotifyFunction, BatchSize: 10, FunctionResponseTypes: [ReportBatchItemFailures]}
+
+  # ===================================================================== API
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${Env}-http-api'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 600
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !If [WarmApi, !Ref ApiLiveAlias, !GetAtt ApiFunction.Arn]
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 15000
+  JwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Condition: JwtAuth
+    Properties:
+      ApiId: !Ref HttpApi
+      Name: cognito
+      AuthorizerType: JWT
+      IdentitySource: [$request.header.Authorization]
+      JwtConfiguration:
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+        Audience: [!Ref UserPoolClient]
+  RouteHealth:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref HttpApi, RouteKey: 'GET /health', Target: !Sub 'integrations/${ApiIntegration}'}
+  RouteLogin:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: {ApiId: !Ref HttpApi, RouteKey: 'POST /auth/login', Target: !Sub 'integrations/${ApiIntegration}'}
+  RouteAll:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'ANY /{proxy+}'
+      Target: !Sub 'integrations/${ApiIntegration}'
+      AuthorizationType: !If [JwtAuth, JWT, NONE]
+      AuthorizerId: !If [JwtAuth, !Ref JwtAuthorizer, !Ref 'AWS::NoValue']
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings: {ThrottlingBurstLimit: 2000, ThrottlingRateLimit: 1000}
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !If [WarmApi, !Ref ApiLiveAlias, !Ref ApiFunction]
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*'
+
+  # ===================================================================== monitoring
+  AlarmApiErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-api-lambda-errors'
+      AlarmDescription: API Lambda errors - students may be unable to load or save an exam
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref ApiFunction}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 2
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmApiThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-api-lambda-throttles'
+      AlarmDescription: Lambda concurrency exhausted - raise provisioned/reserved concurrency
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions: [{Name: FunctionName, Value: !Ref ApiFunction}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmApiLatency:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-api-p95-latency'
+      AlarmDescription: Autosave/exam API p95 latency above 1 s
+      Namespace: ExamPlatform
+      MetricName: ApiLatency
+      Dimensions: [{Name: route, Value: attempts}]
+      ExtendedStatistic: p95
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmMarkingDlq:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-marking-dlq-not-empty'
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt MarkingDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmSubmissionDlq:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-submission-dlq-not-empty'
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt SubmissionEventsDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmNotifyDlq:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-notify-dlq-not-empty'
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt NotifyDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+  AlarmAuroraCpu:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-aurora-writer-cpu'
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{Name: DBClusterIdentifier, Value: !Ref Aurora}, {Name: Role, Value: WRITER}]
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 5
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref OpsTopic]
+  AlarmDynamoThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Env}-answers-throttled'
+      Namespace: AWS/DynamoDB
+      MetricName: ThrottledRequests
+      Dimensions: [{Name: TableName, Value: !Ref AnswersTable}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  # ===================================================================== backup and audit
+  BackupVault:
+    Type: AWS::Backup::BackupVault
+    Properties: {BackupVaultName: !Sub '${Env}-vault', EncryptionKeyArn: !GetAtt DataKey.Arn}
+  BackupPlan:
+    Type: AWS::Backup::BackupPlan
+    Properties:
+      BackupPlan:
+        BackupPlanName: !Sub '${Env}-plan'
+        BackupPlanRule:
+          - RuleName: daily-35d
+            TargetBackupVault: !Ref BackupVault
+            ScheduleExpression: cron(0 19 * * ? *)
+            Lifecycle: {DeleteAfterDays: 35}
+          - RuleName: monthly-5y
+            TargetBackupVault: !Ref BackupVault
+            ScheduleExpression: cron(0 20 1 * ? *)
+            Lifecycle: {MoveToColdStorageAfterDays: 90, DeleteAfterDays: 1830}
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Env}-backup-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: backup.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup
+        - arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores
+  BackupSelection:
+    Type: AWS::Backup::BackupSelection
+    Properties:
+      BackupPlanId: !Ref BackupPlan
+      BackupSelection:
+        SelectionName: !Sub '${Env}-data'
+        IamRoleArn: !GetAtt BackupRole.Arn
+        Resources:
+          - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:cluster:${Aurora}'
+          - !GetAtt AnswersTable.Arn
+
+  Trail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: LogsBucketPolicy
+    Properties:
+      TrailName: !Sub '${Env}-trail'
+      S3BucketName: !Ref LogsBucket
+      S3KeyPrefix: cloudtrail
+      IsLogging: true
+      IsMultiRegionTrail: true
+      EnableLogFileValidation: true
+      IncludeGlobalServiceEvents: true
+
+Outputs:
+  VpcId: {Value: !Ref Vpc}
+  ApiId: {Value: !Ref HttpApi}
+  ApiEndpoint: {Value: !GetAtt HttpApi.ApiEndpoint}
+  UserPoolId: {Value: !Ref UserPool}
+  UserPoolClientId: {Value: !Ref UserPoolClient}
+  FrontendBucket: {Value: !Ref FrontendBucket}
+  FrontendBucketDomain: {Value: !GetAtt FrontendBucket.RegionalDomainName}
+  UploadsBucket: {Value: !Ref UploadsBucket}
+  AnswersTable: {Value: !Ref AnswersTable}
+  AuroraCluster: {Value: !Ref Aurora}
+  AuroraEndpoint: {Value: !GetAtt Aurora.Endpoint.Address}
+  MarkingQueueUrl: {Value: !Ref MarkingQueue}
+  NotifyQueueUrl: {Value: !Ref NotifyQueue}
+  SubmissionQueueUrl: {Value: !Ref SubmissionEvents}
+  DataKeyArn: {Value: !GetAtt DataKey.Arn}

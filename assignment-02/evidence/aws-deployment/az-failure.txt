@@ -1,0 +1,13 @@
+# az-failure - 2026-12-06T07:28:44Z - target=floci region=ap-southeast-1
+[13:28:48 +  3.85s] Before: Aurora writer and reader  {"writer": "exam-aurora-b", "azs": {"exam-aurora-a": "ap-southeast-1a", "exam-aurora-b": "ap-southeast-1b"}}
+[13:28:50 +  5.89s] Before: API Lambda subnets  {"subnets": {"subnet-fc9d3cb4": "ap-southeast-1b", "subnet-9aa4247d": "ap-southeast-1a"}}
+[13:28:56 + 11.82s] 19 students mid-exam; each autosaves continuously during the test
+[13:29:06 + 21.83s] Warm-up done; baseline window starts
+[13:29:26 + 41.83s] FAILURE: ap-southeast-1b lost. (a) Aurora writer exam-aurora-b fails over; (b) Lambda can no longer place ENIs in ap-southeast-1b -> runs only in ap-southeast-1a
+[13:29:32 + 47.71s] After failover (5.9s): writer is now exam-aurora-a in ap-southeast-1a
+[13:30:53 +128.62s] Autosave results BEFORE the failure  {"requests": 216, "ok": 216, "success_rate": "100.00%", "p50_ms": 44, "p95_ms": 118, "max_ms": 5430}
+[13:30:53 +128.62s] Autosave results AFTER the failure  {"requests": 1169, "ok": 1169, "success_rate": "100.00%", "p50_ms": 46, "p95_ms": 92, "max_ms": 22443}
+[13:30:53 +128.62s] Timeline (5 s buckets, relative to the failure; ok/total)
+    -20s:7/7  -15s:32/32  -10s:90/90  -5s:87/87  +0s:57/57  +5s:1/1  +15s:8/8  +20s:48/48  +25s:83/83  +30s:89/89  +35s:80/80  +40s:89/89  +45s:90/90  +50s:92/92  +55s:91/91  +60s:91/91  +65s:80/80  +70s:78/78  +75s:87/87  +80s:91/91  +85s:14/14
+[13:30:53 +129.39s] Data check: every in-progress attempt still has its saved answers  {"attempts": 19, "attempts_with_no_answers": 0}
+[13:30:53 +129.39s] Restoring both AZs for the API Lambda

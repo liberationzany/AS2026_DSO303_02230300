@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Portal</title>
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <h1>Exam Portal</h1>
+  <div id="who"></div>
+</header>
+
+<main>
+  <section id="login" class="card">
+    <h2>Sign in</h2>
+    <form id="login-form">
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="msg" id="login-msg"></p>
+  </section>
+
+  <section id="student" class="card" hidden>
+    <h2>My exams</h2>
+    <ul id="exam-list"></ul>
+    <h2>Submit an assignment</h2>
+    <form id="upload-form">
+      <label>Course <select name="course"><option>DSO303</option><option>CSC201</option></select></label>
+      <label>File (PDF or ZIP, max 50 MB) <input name="file" type="file" accept=".pdf,.zip" required></label>
+      <button type="submit">Upload</button>
+    </form>
+    <progress id="upload-progress" max="100" value="0" hidden></progress>
+    <p class="msg" id="upload-msg"></p>
+    <h2>Released results</h2>
+    <ul id="results"></ul>
+  </section>
+
+  <section id="exam" class="card" hidden>
+    <div class="exam-head">
+      <h2 id="exam-title"></h2>
+      <span id="timer"></span>
+    </div>
+    <p class="msg" id="save-msg">Answers save automatically every 30 seconds.</p>
+    <ol id="questions"></ol>
+    <button id="submit-exam">Submit exam</button>
+  </section>
+
+  <section id="tutor" class="card" hidden>
+    <h2>Exams</h2>
+    <table><thead><tr><th>Exam</th><th>Course</th><th>Results</th><th></th></tr></thead><tbody id="tutor-exams"></tbody></table>
+    <h2>Assignment submissions</h2>
+    <table><thead><tr><th>Received</th><th>Course</th><th>Student</th><th>File</th><th>Size</th><th>Status</th></tr></thead>
+      <tbody id="submissions"></tbody></table>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -41,7 +41,9 @@ services:
       FLOCI_SERVICES_RDS_PROXY_BASE_PORT: "7001"
       FLOCI_SERVICES_RDS_PROXY_MAX_PORT: "7005"
       FLOCI_SERVICES_LAMBDA_RUNTIME_API_BASE_PORT: "9200"
-      FLOCI_SERVICES_LAMBDA_RUNTIME_API_MAX_PORT: "9209"
+      # Max concurrent Lambda containers = MAX - BASE + 1. Default 10; raised for the exam-platform
+      # assignments (see assignment-03 load test). Override with FLOCI_LAMBDA_MAX_PORT in .env.
+      FLOCI_SERVICES_LAMBDA_RUNTIME_API_MAX_PORT: "${FLOCI_LAMBDA_MAX_PORT:-9249}"
       FLOCI_SERVICES_OPENSEARCH_PROXY_BASE_PORT: "9400"
       FLOCI_SERVICES_OPENSEARCH_PROXY_MAX_PORT: "9404"
     healthcheck:

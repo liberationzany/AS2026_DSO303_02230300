@@ -1,0 +1,2 @@
+pg8000==1.31.2
+scramp==1.4.6   # 1.5.0 dropped make_channel_binding, which pg8000 1.31.2 calls

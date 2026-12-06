@@ -1,0 +1,2379 @@
+{
+  "format": "aws-architecture-lab",
+  "version": 2,
+  "savedAt": "2026-12-06T00:00:00.000Z",
+  "state": {
+    "draftName": "Exam platform - Assignment 2 (Walkthrough 1)",
+    "nodes": [
+      {
+        "id": "box-region",
+        "type": "boundaryNode",
+        "position": {
+          "x": 330,
+          "y": 20
+        },
+        "data": {
+          "label": "Region ap-southeast-1 (Singapore)",
+          "boundaryType": "region",
+          "width": 1900,
+          "height": 1090
+        },
+        "style": {
+          "width": 1900,
+          "height": 1090
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -4
+      },
+      {
+        "id": "box-vpc",
+        "type": "boundaryNode",
+        "position": {
+          "x": 350,
+          "y": 70
+        },
+        "data": {
+          "label": "VPC exam-vpc",
+          "boundaryType": "vpc",
+          "width": 1180,
+          "height": 1010,
+          "cidr": "10.20.0.0/16"
+        },
+        "style": {
+          "width": 1180,
+          "height": 1010
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -3
+      },
+      {
+        "id": "box-az-a",
+        "type": "boundaryNode",
+        "position": {
+          "x": 370,
+          "y": 110
+        },
+        "data": {
+          "label": "Availability Zone ap-southeast-1a (AZ-A)",
+          "boundaryType": "az",
+          "width": 560,
+          "height": 830,
+          "az": "AZ-A"
+        },
+        "style": {
+          "width": 560,
+          "height": 830
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2
+      },
+      {
+        "id": "box-az-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 950,
+          "y": 110
+        },
+        "data": {
+          "label": "Availability Zone ap-southeast-1b (AZ-B)",
+          "boundaryType": "az",
+          "width": 560,
+          "height": 830,
+          "az": "AZ-B"
+        },
+        "style": {
+          "width": 560,
+          "height": 830
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2
+      },
+      {
+        "id": "box-pub-a",
+        "type": "boundaryNode",
+        "position": {
+          "x": 390,
+          "y": 160
+        },
+        "data": {
+          "label": "Public subnet - AZ-A",
+          "boundaryType": "public_subnet",
+          "width": 520,
+          "height": 170,
+          "cidr": "10.20.0.0/24",
+          "az": "AZ-A"
+        },
+        "style": {
+          "width": 520,
+          "height": 170
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-app-a",
+        "type": "boundaryNode",
+        "position": {
+          "x": 390,
+          "y": 360
+        },
+        "data": {
+          "label": "Private app subnet - AZ-A",
+          "boundaryType": "private_subnet",
+          "width": 520,
+          "height": 290,
+          "cidr": "10.20.10.0/24",
+          "az": "AZ-A"
+        },
+        "style": {
+          "width": 520,
+          "height": 290
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-data-a",
+        "type": "boundaryNode",
+        "position": {
+          "x": 390,
+          "y": 680
+        },
+        "data": {
+          "label": "Private data subnet - AZ-A (no internet route)",
+          "boundaryType": "private_subnet",
+          "width": 520,
+          "height": 230,
+          "cidr": "10.20.20.0/24",
+          "az": "AZ-A"
+        },
+        "style": {
+          "width": 520,
+          "height": 230
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-pub-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 970,
+          "y": 160
+        },
+        "data": {
+          "label": "Public subnet - AZ-B",
+          "boundaryType": "public_subnet",
+          "width": 520,
+          "height": 170,
+          "cidr": "10.20.1.0/24",
+          "az": "AZ-B"
+        },
+        "style": {
+          "width": 520,
+          "height": 170
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-app-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 970,
+          "y": 360
+        },
+        "data": {
+          "label": "Private app subnet - AZ-B",
+          "boundaryType": "private_subnet",
+          "width": 520,
+          "height": 290,
+          "cidr": "10.20.11.0/24",
+          "az": "AZ-B"
+        },
+        "style": {
+          "width": 520,
+          "height": 290
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-data-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 970,
+          "y": 680
+        },
+        "data": {
+          "label": "Private data subnet - AZ-B (no internet route)",
+          "boundaryType": "private_subnet",
+          "width": 520,
+          "height": 230,
+          "cidr": "10.20.21.0/24",
+          "az": "AZ-B"
+        },
+        "style": {
+          "width": 520,
+          "height": 230
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "box-sg-lambda",
+        "type": "boundaryNode",
+        "position": {
+          "x": 380,
+          "y": 420
+        },
+        "data": {
+          "label": "Security group exam-lambda-sg (egress only)",
+          "boundaryType": "security_group",
+          "width": 1120,
+          "height": 210
+        },
+        "style": {
+          "width": 1120,
+          "height": 210
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": 0
+      },
+      {
+        "id": "box-sg-db",
+        "type": "boundaryNode",
+        "position": {
+          "x": 380,
+          "y": 730
+        },
+        "data": {
+          "label": "Security group exam-db-sg (5432 from exam-lambda-sg only)",
+          "boundaryType": "security_group",
+          "width": 1120,
+          "height": 160
+        },
+        "style": {
+          "width": 1120,
+          "height": 160
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": 0
+      },
+      {
+        "id": "box-auth",
+        "type": "boundaryNode",
+        "position": {
+          "x": 30,
+          "y": 600
+        },
+        "data": {
+          "label": "Authentication",
+          "boundaryType": "auth",
+          "width": 260,
+          "height": 150
+        },
+        "style": {
+          "width": 260,
+          "height": 150
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -1
+      },
+      {
+        "id": "student",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 60
+        },
+        "data": {
+          "serviceId": "user",
+          "label": "Students (8,000; 3,000 peak)",
+          "category": "Client / Ingress",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "tutor",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 960
+        },
+        "data": {
+          "serviceId": "user",
+          "label": "Tutors / Admins (400 staff)",
+          "category": "Client / Ingress",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "r53",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 170
+        },
+        "data": {
+          "serviceId": "route53",
+          "label": "Route 53 exams.example.edu (alias A/AAAA)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Hosted zone; alias to CloudFront. 100% SLA control plane."
+        }
+      },
+      {
+        "id": "waf",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 280
+        },
+        "data": {
+          "serviceId": "waf",
+          "label": "AWS WAF (managed rules + login rate limit)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "AWSManagedRulesCommonRuleSet, KnownBadInputs, rate limit 1000/5 min/IP scoped to /api/auth/login only (campus NAT shares IPs)."
+        }
+      },
+      {
+        "id": "cf",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 390
+        },
+        "data": {
+          "serviceId": "cloudfront",
+          "label": "CloudFront (HTTPS, HTTP/3, PriceClass_200)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Default behaviour -> S3 frontend (OAC, CachingOptimized). /api/* -> HTTP API (CachingDisabled)."
+        }
+      },
+      {
+        "id": "acm",
+        "type": "serviceNode",
+        "position": {
+          "x": 200,
+          "y": 470
+        },
+        "data": {
+          "serviceId": "acm",
+          "label": "ACM certificate (us-east-1)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "frontend",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 500
+        },
+        "data": {
+          "serviceId": "s3",
+          "label": "S3 frontend bucket (SPA, OAC only)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Private bucket; readable only by this CloudFront distribution (OAC). Versioned."
+        }
+      },
+      {
+        "id": "cognito",
+        "type": "serviceNode",
+        "position": {
+          "x": 50,
+          "y": 650
+        },
+        "data": {
+          "serviceId": "cognito",
+          "label": "Cognito user pool (Students/Tutors/Admins)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Admin-created users only; groups drive role-based access; 4-hour access tokens; optional TOTP MFA."
+        }
+      },
+      {
+        "id": "apigw",
+        "type": "serviceNode",
+        "position": {
+          "x": 40,
+          "y": 800
+        },
+        "data": {
+          "serviceId": "api_gateway",
+          "label": "API Gateway HTTP API + Cognito JWT authorizer",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Regional, multi-AZ managed. Throttle 1000 rps / burst 2000. Routes: /health, /auth/login, ANY /{proxy+}."
+        }
+      },
+      {
+        "id": "igw",
+        "type": "serviceNode",
+        "position": {
+          "x": 900,
+          "y": 80
+        },
+        "data": {
+          "serviceId": "internet_gateway",
+          "label": "Internet gateway",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Multi-AZ",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "nat-a",
+        "type": "serviceNode",
+        "position": {
+          "x": 580,
+          "y": 230
+        },
+        "data": {
+          "serviceId": "nat_gateway",
+          "label": "NAT gateway AZ-A",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "AZ-A",
+          "subnet": "public",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "api-a",
+        "type": "serviceNode",
+        "position": {
+          "x": 430,
+          "y": 470
+        },
+        "data": {
+          "serviceId": "lambda",
+          "label": "API Lambda exam-api (ENIs AZ-A)",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "AZ-A",
+          "subnet": "private",
+          "replicas": 2,
+          "multiAz": false,
+          "autoScalingEnabled": true,
+          "minReplicas": 2,
+          "maxReplicas": 500,
+          "iamRole": {
+            "id": "exam-lambda-role",
+            "trustPolicy": {
+              "id": "exam-lambda-role-trust",
+              "kind": "trust",
+              "statements": [
+                {
+                  "effect": "Allow",
+                  "actions": [
+                    "sts:AssumeRole"
+                  ],
+                  "resources": [],
+                  "principals": [
+                    "lambda.amazonaws.com"
+                  ]
+                }
+              ]
+            },
+            "identityPolicies": [
+              {
+                "id": "exam-platform-least-privilege",
+                "kind": "identity",
+                "statements": [
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "dynamodb:GetItem",
+                      "dynamodb:PutItem",
+                      "dynamodb:UpdateItem",
+                      "dynamodb:Query",
+                      "dynamodb:BatchWriteItem"
+                    ],
+                    "resources": [
+                      "arn:aws:dynamodb:::ddb"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "s3:PutObject",
+                      "s3:GetObject"
+                    ],
+                    "resources": [
+                      "arn:aws:s3:::uploads"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "sqs:SendMessage",
+                      "sqs:ReceiveMessage",
+                      "sqs:DeleteMessage",
+                      "sqs:GetQueueAttributes"
+                    ],
+                    "resources": [
+                      "arn:aws:sqs:::q-mark",
+                      "arn:aws:sqs:::q-sub",
+                      "arn:aws:sqs:::q-notify"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "secretsmanager:GetSecretValue"
+                    ],
+                    "resources": [
+                      "arn:aws:secrets_manager:::secrets"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "kms:Decrypt",
+                      "kms:GenerateDataKey"
+                    ],
+                    "resources": [
+                      "arn:aws:kms:::kms"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "ses:SendEmail"
+                    ],
+                    "resources": [
+                      "arn:aws:ses:::ses"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "cloudwatch:PutMetricData"
+                    ],
+                    "resources": [
+                      "arn:aws:cloudwatch:::cw"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "xray:PutTraceSegments"
+                    ],
+                    "resources": [
+                      "arn:aws:xray:::xray"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "notes": "Python 3.12 arm64, 512 MB, 15 s. Provisioned concurrency 50 during exam windows."
+        }
+      },
+      {
+        "id": "workers-a",
+        "type": "serviceNode",
+        "position": {
+          "x": 690,
+          "y": 470
+        },
+        "data": {
+          "serviceId": "lambda",
+          "label": "Worker Lambdas: marker / submission / notifier (AZ-A)",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "AZ-A",
+          "subnet": "private",
+          "replicas": 2,
+          "multiAz": false,
+          "autoScalingEnabled": true,
+          "minReplicas": 1,
+          "maxReplicas": 20,
+          "iamRole": {
+            "id": "exam-lambda-role",
+            "trustPolicy": {
+              "id": "exam-lambda-role-trust",
+              "kind": "trust",
+              "statements": [
+                {
+                  "effect": "Allow",
+                  "actions": [
+                    "sts:AssumeRole"
+                  ],
+                  "resources": [],
+                  "principals": [
+                    "lambda.amazonaws.com"
+                  ]
+                }
+              ]
+            },
+            "identityPolicies": [
+              {
+                "id": "exam-platform-least-privilege",
+                "kind": "identity",
+                "statements": [
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "dynamodb:GetItem",
+                      "dynamodb:PutItem",
+                      "dynamodb:UpdateItem",
+                      "dynamodb:Query",
+                      "dynamodb:BatchWriteItem"
+                    ],
+                    "resources": [
+                      "arn:aws:dynamodb:::ddb"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "s3:PutObject",
+                      "s3:GetObject"
+                    ],
+                    "resources": [
+                      "arn:aws:s3:::uploads"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "sqs:SendMessage",
+                      "sqs:ReceiveMessage",
+                      "sqs:DeleteMessage",
+                      "sqs:GetQueueAttributes"
+                    ],
+                    "resources": [
+                      "arn:aws:sqs:::q-mark",
+                      "arn:aws:sqs:::q-sub",
+                      "arn:aws:sqs:::q-notify"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "secretsmanager:GetSecretValue"
+                    ],
+                    "resources": [
+                      "arn:aws:secrets_manager:::secrets"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "kms:Decrypt",
+                      "kms:GenerateDataKey"
+                    ],
+                    "resources": [
+                      "arn:aws:kms:::kms"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "ses:SendEmail"
+                    ],
+                    "resources": [
+                      "arn:aws:ses:::ses"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "cloudwatch:PutMetricData"
+                    ],
+                    "resources": [
+                      "arn:aws:cloudwatch:::cw"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "xray:PutTraceSegments"
+                    ],
+                    "resources": [
+                      "arn:aws:xray:::xray"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "notes": "SQS-triggered, partial-batch failure reporting, DLQ after 5 receives. Marker reserved concurrency 20."
+        }
+      },
+      {
+        "id": "nat-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 1160,
+          "y": 230
+        },
+        "data": {
+          "serviceId": "nat_gateway",
+          "label": "NAT gateway AZ-B",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "public",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "api-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 1010,
+          "y": 470
+        },
+        "data": {
+          "serviceId": "lambda",
+          "label": "API Lambda exam-api (ENIs AZ-B)",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "private",
+          "replicas": 2,
+          "multiAz": false,
+          "autoScalingEnabled": true,
+          "minReplicas": 2,
+          "maxReplicas": 500,
+          "iamRole": {
+            "id": "exam-lambda-role",
+            "trustPolicy": {
+              "id": "exam-lambda-role-trust",
+              "kind": "trust",
+              "statements": [
+                {
+                  "effect": "Allow",
+                  "actions": [
+                    "sts:AssumeRole"
+                  ],
+                  "resources": [],
+                  "principals": [
+                    "lambda.amazonaws.com"
+                  ]
+                }
+              ]
+            },
+            "identityPolicies": [
+              {
+                "id": "exam-platform-least-privilege",
+                "kind": "identity",
+                "statements": [
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "dynamodb:GetItem",
+                      "dynamodb:PutItem",
+                      "dynamodb:UpdateItem",
+                      "dynamodb:Query",
+                      "dynamodb:BatchWriteItem"
+                    ],
+                    "resources": [
+                      "arn:aws:dynamodb:::ddb"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "s3:PutObject",
+                      "s3:GetObject"
+                    ],
+                    "resources": [
+                      "arn:aws:s3:::uploads"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "sqs:SendMessage",
+                      "sqs:ReceiveMessage",
+                      "sqs:DeleteMessage",
+                      "sqs:GetQueueAttributes"
+                    ],
+                    "resources": [
+                      "arn:aws:sqs:::q-mark",
+                      "arn:aws:sqs:::q-sub",
+                      "arn:aws:sqs:::q-notify"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "secretsmanager:GetSecretValue"
+                    ],
+                    "resources": [
+                      "arn:aws:secrets_manager:::secrets"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "kms:Decrypt",
+                      "kms:GenerateDataKey"
+                    ],
+                    "resources": [
+                      "arn:aws:kms:::kms"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "ses:SendEmail"
+                    ],
+                    "resources": [
+                      "arn:aws:ses:::ses"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "cloudwatch:PutMetricData"
+                    ],
+                    "resources": [
+                      "arn:aws:cloudwatch:::cw"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "xray:PutTraceSegments"
+                    ],
+                    "resources": [
+                      "arn:aws:xray:::xray"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "notes": "Python 3.12 arm64, 512 MB, 15 s. Provisioned concurrency 50 during exam windows."
+        }
+      },
+      {
+        "id": "workers-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 1270,
+          "y": 470
+        },
+        "data": {
+          "serviceId": "lambda",
+          "label": "Worker Lambdas: marker / submission / notifier (AZ-B)",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "private",
+          "replicas": 2,
+          "multiAz": false,
+          "autoScalingEnabled": true,
+          "minReplicas": 1,
+          "maxReplicas": 20,
+          "iamRole": {
+            "id": "exam-lambda-role",
+            "trustPolicy": {
+              "id": "exam-lambda-role-trust",
+              "kind": "trust",
+              "statements": [
+                {
+                  "effect": "Allow",
+                  "actions": [
+                    "sts:AssumeRole"
+                  ],
+                  "resources": [],
+                  "principals": [
+                    "lambda.amazonaws.com"
+                  ]
+                }
+              ]
+            },
+            "identityPolicies": [
+              {
+                "id": "exam-platform-least-privilege",
+                "kind": "identity",
+                "statements": [
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "dynamodb:GetItem",
+                      "dynamodb:PutItem",
+                      "dynamodb:UpdateItem",
+                      "dynamodb:Query",
+                      "dynamodb:BatchWriteItem"
+                    ],
+                    "resources": [
+                      "arn:aws:dynamodb:::ddb"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "s3:PutObject",
+                      "s3:GetObject"
+                    ],
+                    "resources": [
+                      "arn:aws:s3:::uploads"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "sqs:SendMessage",
+                      "sqs:ReceiveMessage",
+                      "sqs:DeleteMessage",
+                      "sqs:GetQueueAttributes"
+                    ],
+                    "resources": [
+                      "arn:aws:sqs:::q-mark",
+                      "arn:aws:sqs:::q-sub",
+                      "arn:aws:sqs:::q-notify"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "secretsmanager:GetSecretValue"
+                    ],
+                    "resources": [
+                      "arn:aws:secrets_manager:::secrets"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "kms:Decrypt",
+                      "kms:GenerateDataKey"
+                    ],
+                    "resources": [
+                      "arn:aws:kms:::kms"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "ses:SendEmail"
+                    ],
+                    "resources": [
+                      "arn:aws:ses:::ses"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "cloudwatch:PutMetricData"
+                    ],
+                    "resources": [
+                      "arn:aws:cloudwatch:::cw"
+                    ]
+                  },
+                  {
+                    "effect": "Allow",
+                    "actions": [
+                      "xray:PutTraceSegments"
+                    ],
+                    "resources": [
+                      "arn:aws:xray:::xray"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "notes": "SQS-triggered, partial-batch failure reporting, DLQ after 5 receives. Marker reserved concurrency 20."
+        }
+      },
+      {
+        "id": "aurora-w",
+        "type": "serviceNode",
+        "position": {
+          "x": 500,
+          "y": 780
+        },
+        "data": {
+          "serviceId": "aurora",
+          "label": "Aurora PostgreSQL writer exam-aurora-a",
+          "category": "Databases",
+          "health": "healthy",
+          "az": "AZ-A",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Encrypted (KMS), 35-day continuous backup (PITR, RPO ~5 min), RDS-managed master secret."
+        }
+      },
+      {
+        "id": "aurora-r",
+        "type": "serviceNode",
+        "position": {
+          "x": 1080,
+          "y": 780
+        },
+        "data": {
+          "serviceId": "aurora",
+          "label": "Aurora reader exam-aurora-b (failover target, tier 0)",
+          "category": "Databases",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Same storage volume replicated 6 ways across 3 AZs; promoted in ~30 s."
+        }
+      },
+      {
+        "id": "s3gw",
+        "type": "serviceNode",
+        "position": {
+          "x": 900,
+          "y": 960
+        },
+        "data": {
+          "serviceId": "s3_gateway_endpoint",
+          "label": "Gateway endpoints: S3 + DynamoDB (free)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Multi-AZ",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Keeps upload/answer traffic off the NAT gateways."
+        }
+      },
+      {
+        "id": "ddb",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 80
+        },
+        "data": {
+          "serviceId": "dynamodb",
+          "label": "DynamoDB exam-answers (on-demand, PITR)",
+          "category": "Databases",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "PK attempt_id, SK item (META | Q#nnn). Autosave hot path. PITR = 35-day restore to any second."
+        }
+      },
+      {
+        "id": "uploads",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 230
+        },
+        "data": {
+          "serviceId": "s3",
+          "label": "S3 exam-uploads (KMS, versioned, Retain)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true,
+          "notes": "Lifecycle: Standard -> Standard-IA 30d -> Glacier IR 180d -> Deep Archive 365d -> expire 1830d."
+        }
+      },
+      {
+        "id": "glacier",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 230
+        },
+        "data": {
+          "serviceId": "s3_glacier",
+          "label": "Glacier IR / Deep Archive tiers (years 1-5)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "q-sub",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 380
+        },
+        "data": {
+          "serviceId": "sqs",
+          "label": "SQS exam-submission-events",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "q-mark",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 380
+        },
+        "data": {
+          "serviceId": "sqs",
+          "label": "SQS exam-marking",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "q-notify",
+        "type": "serviceNode",
+        "position": {
+          "x": 2010,
+          "y": 380
+        },
+        "data": {
+          "serviceId": "sqs",
+          "label": "SQS exam-notify",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "dlq",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 500
+        },
+        "data": {
+          "serviceId": "sqs_dlq",
+          "label": "DLQs (x3, 14-day retention, alarmed)",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "ses",
+        "type": "serviceNode",
+        "position": {
+          "x": 2010,
+          "y": 520
+        },
+        "data": {
+          "serviceId": "ses",
+          "label": "SES noreply@exams.example.edu",
+          "category": "Business Applications",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "secrets",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 640
+        },
+        "data": {
+          "serviceId": "secrets_manager",
+          "label": "Secrets Manager (RDS-managed DB secret)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "kms",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 640
+        },
+        "data": {
+          "serviceId": "kms",
+          "label": "KMS CMK alias/exam-data (rotation on)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "cw",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 790
+        },
+        "data": {
+          "serviceId": "cloudwatch",
+          "label": "CloudWatch logs (30 d), metrics, 8 alarms",
+          "category": "Management & Governance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "sns",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 790
+        },
+        "data": {
+          "serviceId": "sns",
+          "label": "SNS exam-ops-alarms -> on-call email",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "xray",
+        "type": "serviceNode",
+        "position": {
+          "x": 2010,
+          "y": 790
+        },
+        "data": {
+          "serviceId": "xray",
+          "label": "X-Ray active tracing",
+          "category": "Developer Tools",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "backup",
+        "type": "serviceNode",
+        "position": {
+          "x": 1570,
+          "y": 940
+        },
+        "data": {
+          "serviceId": "backup",
+          "label": "AWS Backup: daily 35 d + monthly 5 y",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "trail",
+        "type": "serviceNode",
+        "position": {
+          "x": 1790,
+          "y": 940
+        },
+        "data": {
+          "serviceId": "cloudtrail",
+          "label": "CloudTrail (multi-region, log validation)",
+          "category": "Management & Governance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "logs",
+        "type": "serviceNode",
+        "position": {
+          "x": 2010,
+          "y": 940
+        },
+        "data": {
+          "serviceId": "s3",
+          "label": "S3 exam-logs (CloudTrail, 400-day expiry)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "dev",
+        "type": "serviceNode",
+        "position": {
+          "x": 400,
+          "y": 1150
+        },
+        "data": {
+          "serviceId": "developer",
+          "label": "Developer",
+          "category": "Third-Party & External",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "gh",
+        "type": "serviceNode",
+        "position": {
+          "x": 640,
+          "y": 1150
+        },
+        "data": {
+          "serviceId": "github",
+          "label": "GitHub repo + Actions (push to main)",
+          "category": "Third-Party & External",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false
+        }
+      },
+      {
+        "id": "iam",
+        "type": "serviceNode",
+        "position": {
+          "x": 900,
+          "y": 1150
+        },
+        "data": {
+          "serviceId": "iam",
+          "label": "IAM OIDC deploy role (least privilege)",
+          "category": "Security, Identity & Compliance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "cfn",
+        "type": "serviceNode",
+        "position": {
+          "x": 1160,
+          "y": 1150
+        },
+        "data": {
+          "serviceId": "cloudformation",
+          "label": "CloudFormation: exam-platform + exam-edge stacks",
+          "category": "Management & Governance",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": true
+        }
+      },
+      {
+        "id": "student-upload",
+        "type": "serviceNode",
+        "position": {
+          "x": 1600,
+          "y": 1150
+        },
+        "data": {
+          "serviceId": "user",
+          "label": "Student browser (presigned PUT, 40 MB)",
+          "category": "Client / Ingress",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-student-r53",
+        "source": "student",
+        "target": "r53",
+        "type": "custom",
+        "data": {
+          "protocol": "DNS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 1
+        }
+      },
+      {
+        "id": "e-r53-waf",
+        "source": "r53",
+        "target": "waf",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 2
+        }
+      },
+      {
+        "id": "e-waf-cf",
+        "source": "waf",
+        "target": "cf",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 3
+        }
+      },
+      {
+        "id": "e-cf-apigw",
+        "source": "cf",
+        "target": "apigw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 4
+        }
+      },
+      {
+        "id": "e-apigw-api-a",
+        "source": "apigw",
+        "target": "api-a",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 5
+        }
+      },
+      {
+        "id": "e-apigw-api-b",
+        "source": "apigw",
+        "target": "api-b",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 6
+        }
+      },
+      {
+        "id": "e-api-a-ddb",
+        "source": "api-a",
+        "target": "ddb",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "dependency",
+          "action": "dynamodb:PutItem"
+        }
+      },
+      {
+        "id": "e-api-a-aurora-w",
+        "source": "api-a",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 7
+        }
+      },
+      {
+        "id": "e-api-a-aurora-r",
+        "source": "api-a",
+        "target": "aurora-r",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 8
+        }
+      },
+      {
+        "id": "e-api-a-q-mark",
+        "source": "api-a",
+        "target": "q-mark",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 9
+        }
+      },
+      {
+        "id": "e-api-a-secrets",
+        "source": "api-a",
+        "target": "secrets",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-a-cw",
+        "source": "api-a",
+        "target": "cw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-a-xray",
+        "source": "api-a",
+        "target": "xray",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-a-s3gw",
+        "source": "api-a",
+        "target": "s3gw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-b-ddb",
+        "source": "api-b",
+        "target": "ddb",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "dependency",
+          "action": "dynamodb:PutItem"
+        }
+      },
+      {
+        "id": "e-api-b-aurora-w",
+        "source": "api-b",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 7
+        }
+      },
+      {
+        "id": "e-api-b-aurora-r",
+        "source": "api-b",
+        "target": "aurora-r",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 8
+        }
+      },
+      {
+        "id": "e-api-b-q-mark",
+        "source": "api-b",
+        "target": "q-mark",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 9
+        }
+      },
+      {
+        "id": "e-api-b-secrets",
+        "source": "api-b",
+        "target": "secrets",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-b-cw",
+        "source": "api-b",
+        "target": "cw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-b-xray",
+        "source": "api-b",
+        "target": "xray",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-api-b-s3gw",
+        "source": "api-b",
+        "target": "s3gw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-cf-frontend",
+        "source": "cf",
+        "target": "frontend",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 12
+        }
+      },
+      {
+        "id": "e-apigw-cognito",
+        "source": "apigw",
+        "target": "cognito",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-aurora-w-aurora-r",
+        "source": "aurora-w",
+        "target": "aurora-r",
+        "type": "custom",
+        "data": {
+          "protocol": "Replication",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-q-mark-workers-a",
+        "source": "q-mark",
+        "target": "workers-a",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 10
+        }
+      },
+      {
+        "id": "e-q-mark-workers-b",
+        "source": "q-mark",
+        "target": "workers-b",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 11
+        }
+      },
+      {
+        "id": "e-student-upload-uploads",
+        "source": "student-upload",
+        "target": "uploads",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 20
+        }
+      },
+      {
+        "id": "e-uploads-q-sub",
+        "source": "uploads",
+        "target": "q-sub",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 21
+        }
+      },
+      {
+        "id": "e-q-sub-workers-a",
+        "source": "q-sub",
+        "target": "workers-a",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 22
+        }
+      },
+      {
+        "id": "e-q-sub-workers-b",
+        "source": "q-sub",
+        "target": "workers-b",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 23
+        }
+      },
+      {
+        "id": "e-workers-a-nat-a",
+        "source": "workers-a",
+        "target": "nat-a",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 24
+        }
+      },
+      {
+        "id": "e-nat-a-igw",
+        "source": "nat-a",
+        "target": "igw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 25
+        }
+      },
+      {
+        "id": "e-workers-a-aurora-w",
+        "source": "workers-a",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 28
+        }
+      },
+      {
+        "id": "e-workers-a-s3gw",
+        "source": "workers-a",
+        "target": "s3gw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-workers-b-nat-b",
+        "source": "workers-b",
+        "target": "nat-b",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 24
+        }
+      },
+      {
+        "id": "e-nat-b-igw",
+        "source": "nat-b",
+        "target": "igw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 25
+        }
+      },
+      {
+        "id": "e-workers-b-aurora-w",
+        "source": "workers-b",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "SQL",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 5000,
+          "relationship": "request",
+          "stepNumber": 28
+        }
+      },
+      {
+        "id": "e-workers-b-s3gw",
+        "source": "workers-b",
+        "target": "s3gw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-igw-ses",
+        "source": "igw",
+        "target": "ses",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 26
+        }
+      },
+      {
+        "id": "e-ses-tutor",
+        "source": "ses",
+        "target": "tutor",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 27
+        }
+      },
+      {
+        "id": "e-q-notify-workers-a",
+        "source": "q-notify",
+        "target": "workers-a",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 29
+        }
+      },
+      {
+        "id": "e-q-notify-workers-b",
+        "source": "q-notify",
+        "target": "workers-b",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 29
+        }
+      },
+      {
+        "id": "e-tutor-r53",
+        "source": "tutor",
+        "target": "r53",
+        "type": "custom",
+        "data": {
+          "protocol": "DNS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 30
+        }
+      },
+      {
+        "id": "e-q-mark-dlq",
+        "source": "q-mark",
+        "target": "dlq",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-q-sub-dlq",
+        "source": "q-sub",
+        "target": "dlq",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-q-notify-dlq",
+        "source": "q-notify",
+        "target": "dlq",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-uploads-glacier",
+        "source": "uploads",
+        "target": "glacier",
+        "type": "custom",
+        "data": {
+          "protocol": "Object access",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-s3gw-ddb",
+        "source": "s3gw",
+        "target": "ddb",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-s3gw-uploads",
+        "source": "s3gw",
+        "target": "uploads",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-kms-uploads",
+        "source": "kms",
+        "target": "uploads",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-kms-ddb",
+        "source": "kms",
+        "target": "ddb",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-kms-aurora-w",
+        "source": "kms",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-kms-q-mark",
+        "source": "kms",
+        "target": "q-mark",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-kms-secrets",
+        "source": "kms",
+        "target": "secrets",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-cw-sns",
+        "source": "cw",
+        "target": "sns",
+        "type": "custom",
+        "data": {
+          "protocol": "Message",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-backup-aurora-w",
+        "source": "backup",
+        "target": "aurora-w",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-backup-ddb",
+        "source": "backup",
+        "target": "ddb",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-acm-cf",
+        "source": "acm",
+        "target": "cf",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-trail-logs",
+        "source": "trail",
+        "target": "logs",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      },
+      {
+        "id": "e-dev-gh",
+        "source": "dev",
+        "target": "gh",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 40
+        }
+      },
+      {
+        "id": "e-gh-iam",
+        "source": "gh",
+        "target": "iam",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 41
+        }
+      },
+      {
+        "id": "e-iam-cfn",
+        "source": "iam",
+        "target": "cfn",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 3000,
+          "relationship": "request",
+          "stepNumber": 42
+        }
+      },
+      {
+        "id": "e-cfn-apigw",
+        "source": "cfn",
+        "target": "apigw",
+        "type": "custom",
+        "data": {
+          "protocol": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 3000,
+          "relationship": "manages"
+        }
+      }
+    ],
+    "scenario": {
+      "id": "autosave",
+      "name": "Walkthrough 1 - open exam and autosave",
+      "method": "PUT",
+      "path": "/api/attempts/{attemptId}/answers",
+      "startNodeId": "student",
+      "trafficLevel": "normal"
+    },
+    "activeFailures": [],
+    "appMode": "design",
+    "selectedNodeId": null,
+    "selectedEdgeId": null,
+    "activeChallengeId": null,
+    "challengeResult": null,
+    "playbackSpeed": 1,
+    "highlightTaskFlow": true,
+    "showNaclSideColumn": false,
+    "activeStepIndex": null,
+    "viewport": {
+      "x": 40,
+      "y": 20,
+      "zoom": 0.55
+    },
+    "simulationResult": null,
+    "activeLabReference": null
+  }
+}
