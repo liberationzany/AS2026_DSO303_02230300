@@ -1,0 +1,6 @@
+TCP connect time (one round trip) from a Bhutan connection (ipinfo country=BT) to AWS regional DynamoDB endpoints
+Measured 2026-12-06T08:46Z, 30 samples per Region, curl -w %{time_connect}
+ap-south-1      min=  50 ms  p50=  95 ms  p90= 293 ms  max= 394 ms
+ap-southeast-1  min=  88 ms  p50= 215 ms  p90= 571 ms  max=1304 ms
+ap-east-1       min= 126 ms  p50= 161 ms  p90= 305 ms  max=1461 ms
+us-east-1       min= 326 ms  p50= 424 ms  p90= 673 ms  max=1411 ms
