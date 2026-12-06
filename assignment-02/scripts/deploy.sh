@@ -66,6 +66,15 @@ if [ "$TARGET" = floci ]; then
     aws rds modify-db-cluster --db-cluster-identifier "$CLUSTER" --backup-retention-period 35 \
       --apply-immediately >/dev/null
   fi
+  # Same for DynamoDB point-in-time recovery (found by the Assignment 3 restore test): the template
+  # asks for it, Floci's CloudFormation does not apply it, its DynamoDB API does.
+  TABLE="$(out AnswersTable)"
+  if [ "$(aws dynamodb describe-continuous-backups --table-name "$TABLE" \
+          --query 'ContinuousBackupsDescription.PointInTimeRecoveryDescription.PointInTimeRecoveryStatus' --output text)" != ENABLED ]; then
+    log "Floci: enabling point-in-time recovery on $TABLE"
+    aws dynamodb update-continuous-backups --table-name "$TABLE" \
+      --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true >/dev/null
+  fi
   # Floci's CloudFormation also ignores AvailabilityZone on AWS::RDS::DBInstance, placing both
   # instances in AZ-a; the RDS API honours it, so the reader is re-created in AZ-b (same id, so
   # the stack's reference to it stays valid). A no-op once the reader is in AZ-b.

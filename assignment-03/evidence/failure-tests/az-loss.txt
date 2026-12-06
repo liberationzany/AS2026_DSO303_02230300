@@ -1,0 +1,8 @@
+# failure test az-loss - 2026-12-06T08:19:26Z - target=floci region=ap-southeast-1
+[14:19:32 +  5.09s] F1 setup  {"writer": "exam-aurora-a", "writer_az": "ap-southeast-1a", "surviving_subnets": ["subnet-fc9d3cb4"]}
+[14:19:55 + 28.34s] FAILURE INJECTED: ap-southeast-1a lost - writer exam-aurora-a fails over, Lambda pinned to the surviving AZ
+[14:20:01 + 34.66s] Aurora writer is now exam-aurora-b (ap-southeast-1b) after 6.3s
+[14:21:03 + 96.23s] F1 data check  {"attempts": 15, "acknowledged_saves_lost": 0}
+[14:21:03 + 96.23s] F1 traffic  {"before_ok": 98, "before_total": 98, "after_ok": 713, "after_total": 713, "longest_gap_s": 10.5}
+[14:21:06 + 99.17s] Restored the API Lambda to both AZs (Aurora keeps the new writer - no failback needed)
+[14:21:06 + 99.17s] RESULT F1 AZ loss  {"RPO_s": 0, "RPO_target_s": 300, "RPO_met": true, "RTO_s": 10.5, "RTO_target_s": 3600, "RTO_met": true, "failover_s": "see above"}

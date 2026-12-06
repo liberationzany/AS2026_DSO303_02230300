@@ -1,0 +1,7 @@
+# failure test file-deleted - 2026-12-06T08:16:44Z - target=floci region=ap-southeast-1
+[14:16:48 +  3.15s] Submission stored  {"key": "submissions/DSO303/student04/sub-abdc3c4209c4.pdf", "version": "fe04fba8-4405-45dd-8901-03f02d6be89f", "etag": "\"d6776f7e3e5eccfe6c3733a22a352781\""}
+[14:16:48 +  3.15s] FAILURE INJECTED: the object is deleted
+[14:16:50 +  5.28s] Impact: tutor download fails  {"error": "urred (404) when calling the HeadObject operation: Not Found"}
+[14:16:50 +  5.28s] RECOVERY: find the delete marker and remove it, so the previous version is current again
+[14:16:53 +  8.43s] Restored  {"version": "fe04fba8-4405-45dd-8901-03f02d6be89f", "etag": "\"d6776f7e3e5eccfe6c3733a22a352781\"", "identical_to_original": true}
+[14:16:53 +  8.43s] RESULT F4 file deleted  {"RPO_s": 0, "RPO_target_s": 300, "RPO_met": true, "RTO_s": 5.3, "RTO_target_s": 3600, "RTO_met": true}

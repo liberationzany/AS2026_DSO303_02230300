@@ -1,0 +1,11 @@
+# failure test marker-down - 2026-12-06T08:18:12Z - target=floci region=ap-southeast-1
+[14:18:20 +  7.65s] FAILURE INJECTED: marker released with a wrong DB port (connection refused)
+[14:18:21 +  8.97s] 8 exams submitted while marking is broken (students still get 202 'marking queued')
+[14:18:58 + 45.35s] all 8 messages in the DLQ after 5 failed receives after 36.4s
+[14:19:10 + 58.21s] alarm exam-marking-dlq-not-empty in ALARM (ops paged via SNS) after 12.9s
+[14:19:11 + 59.15s] Impact so far  {"results_written": 0, "messages_in_dlq": 8}
+[14:19:11 + 59.15s] RECOVERY 1/2: roll the marker config back
+[14:19:14 + 61.47s] RECOVERY 2/2: redrive the DLQ back to the marking queue
+[14:19:21 + 68.59s] all 8 results written after 6.1s
+[14:19:22 + 69.52s] Queue visibility timeout restored to 180 s
+[14:19:22 + 69.56s] RESULT F3 marking worker down  {"RPO_s": 0, "RPO_target_s": 300, "RPO_met": true, "RTO_s": 60.9, "RTO_target_s": 3600, "RTO_met": true, "submissions_lost": 0, "detection_s": 50.6, "note": "RTO here includes the compressed retry window; on AWS add up to 5 x 180 s before the DLQ alarm"}
