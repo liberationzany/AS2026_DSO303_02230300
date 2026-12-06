@@ -520,11 +520,24 @@ Region would take hours, not 1 hour. Meeting the RTO for a Region loss would nee
 
 ## 4. AWS Pricing Calculator
 
-* **Shared estimate:** _link to be added_ (one estimate with all 38 lines)
-* **Calculator export:** _to be added to `evidence/pricing-calculator/`_
+* **Shared estimate:** <https://calculator.aws/#/estimate?id=e6b5962af127e6a2fa11a70d21547ca27feb1998>
+  (one estimate with all 38 lines, $3,043.64 a month)
+* **Calculator export:** [CSV](evidence/pricing-calculator/aws-calculator-export.csv) and
+  [PDF](evidence/pricing-calculator/aws-calculator-export.pdf), exported from that estimate
 * **Lines as recorded** (service, Region, monthly cost, description): [`evidence/pricing-calculator/estimate-lines.csv`](evidence/pricing-calculator/estimate-lines.csv).
   They add up to the estimate's total of $3,043.64 a month.
 * **Totals:** [`docs/cost_model.py`](docs/cost_model.py) computes them, with [its output](evidence/pricing-calculator/cost-model-output.md).
+
+Screenshots of the saved estimate: the summary, then all 38 lines.
+
+![AWS Pricing Calculator estimate summary: $3,043.64 a month](evidence/pricing-calculator/aws-calculator-estimate-summary.png)
+
+<details>
+<summary>All 38 lines of the estimate (screenshot)</summary>
+
+![All 38 lines of the AWS Pricing Calculator estimate](evidence/pricing-calculator/aws-calculator-estimate-full.png)
+
+</details>
 
 How the lines are labelled:
 

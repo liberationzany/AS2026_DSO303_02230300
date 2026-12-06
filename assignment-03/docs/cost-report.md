@@ -8,6 +8,13 @@ All prices come from the AWS Pricing Calculator for **Asia Pacific (Singapore), 
 ([output](../evidence/pricing-calculator/cost-model-output.md)). As a check, the 38 calculator lines add up to $3,043.64, which is the
 calculator's own "Monthly cost" for the whole estimate.
 
+Shared estimate: <https://calculator.aws/#/estimate?id=e6b5962af127e6a2fa11a70d21547ca27feb1998> ·
+export: [CSV](../evidence/pricing-calculator/aws-calculator-export.csv),
+[PDF](../evidence/pricing-calculator/aws-calculator-export.pdf) ·
+[screenshot of all 38 lines](../evidence/pricing-calculator/aws-calculator-estimate-full.png).
+
+![AWS Pricing Calculator estimate summary](../evidence/pricing-calculator/aws-calculator-estimate-summary.png)
+
 ## 1. Usage profiles
 
 | | Normal month (10 per year) | Exam month (2 per year) |

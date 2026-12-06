@@ -4,3 +4,4 @@ INSTRUCTIONS.md
 # Reference lab guide PDFs pasted into the repo root for Claude to read.
 # Large binaries; not part of the submitted coursework.
 *.pdf
+!assignment-03/evidence/pricing-calculator/aws-calculator-export.pdf
