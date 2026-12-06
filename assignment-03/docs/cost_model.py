@@ -3,7 +3,8 @@
     python assignment-03/docs/cost_model.py
 
 Input: evidence/pricing-calculator/estimate-lines.csv, one row per calculator entry (Singapore,
-prices checked 2026-12-06). profile: both | baseline | optimised | comparison. group: normal |
+prices checked 2026-12-06). profile: both | baseline | optimised | comparison | derived (not a calculator line: the year-5 AWS Backup
+adjustment, computed from the calculator's unit prices because the calculator models only the first year). group: normal |
 exam | fixed (fixed lines cost the same every month) | both (baseline Aurora: same every month).
 """
 import csv
@@ -19,7 +20,7 @@ def month(profile, kind):
     """{service: USD} for one month of the given profile ('baseline' or 'optimised')."""
     out = defaultdict(float)
     for r in ROWS:
-        if r["profile"] not in ("both", profile):
+        if r["profile"] not in ("both", "derived", profile):
             continue
         if r["group"] in (kind, "fixed", "both"):
             out[r["service"]] += float(r["monthly_usd"])
@@ -56,8 +57,9 @@ def main():
                   f"({100 * (float(r['monthly_usd']) - base) / base:+.1f} %)")
 
 
-    total = sum(float(r["monthly_usd"]) for r in ROWS)
-    print(f"check: {len(ROWS)} calculator lines sum to ${total:,.2f} (the calculator's 'Monthly cost' for the whole estimate)")
+    calc = [r for r in ROWS if r["profile"] != "derived"]
+    total = sum(float(r["monthly_usd"]) for r in calc)
+    print(f"check: {len(calc)} calculator lines sum to ${total:,.2f} (the calculator's 'Monthly cost' for the whole estimate)")
 
 
 if __name__ == "__main__":

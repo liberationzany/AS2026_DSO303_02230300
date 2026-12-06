@@ -5,7 +5,7 @@ All prices come from the AWS Pricing Calculator for **Asia Pacific (Singapore), 
 `BOTH months`, `BASELINE`, `REGION COMPARISON` or `SERVICE COMPARISON`). The lines are copied into
 [`../evidence/pricing-calculator/estimate-lines.csv`](../evidence/pricing-calculator/estimate-lines.csv).
 [`cost_model.py`](cost_model.py) turns them into the tables below
-([output](../evidence/pricing-calculator/cost-model-output.md)). As a check, the 38 lines add up to $3,045.13, which is the
+([output](../evidence/pricing-calculator/cost-model-output.md)). As a check, the 38 calculator lines add up to $3,043.64, which is the
 calculator's own "Monthly cost" for the whole estimate.
 
 ## 1. Usage profiles
@@ -30,17 +30,17 @@ The S3 line is priced at **steady state after 5 years**, the most expensive poin
 
 | Service | Normal month | Exam month | Year (10 + 2) | Share |
 |---|---:|---:|---:|---:|
-| Amazon Aurora PostgreSQL (Serverless v2) | $167.76 | $305.79 | $2,289.18 | 41.1 % |
-| Amazon VPC: NAT (2 AZs) + 2 public IPv4 | $94.03 | $94.62 | $1,129.54 | 20.3 % |
-| AWS Backup | $38.20 | $38.20 | $458.40 | 8.2 % |
-| Amazon CloudFront | $29.48 | $67.25 | $429.30 | 7.7 % |
-| Amazon S3 (5-year steady state + 80 GB out) | $28.65 | $28.65 | $343.80 | 6.2 % |
-| Amazon CloudWatch (EMF metrics, logs, alarms) | $16.44 | $25.89 | $216.18 | 3.9 % |
-| AWS WAF | $14.60 | $24.80 | $195.60 | 3.5 % |
-| Amazon API Gateway (HTTP API) | $12.50 | $31.63 | $188.26 | 3.4 % |
-| Amazon DynamoDB (on-demand + PITR) | $5.83 | $29.94 | $118.18 | 2.1 % |
-| AWS KMS | $5.50 | $5.50 | $66.00 | 1.2 % |
-| AWS Lambda (arm64) | $1.82 | $18.74 | $55.68 | 1.0 % |
+| Amazon Aurora PostgreSQL (Serverless v2) | $167.76 | $305.79 | $2,289.18 | 37.9 % |
+| Amazon VPC: NAT (2 AZs) + 2 public IPv4 | $94.03 | $94.62 | $1,129.54 | 18.7 % |
+| AWS Backup (year-5 steady state, see note) | $77.13 | $77.13 | $925.56 | 15.3 % |
+| Amazon CloudFront | $29.48 | $67.25 | $429.30 | 7.1 % |
+| Amazon S3 (5-year steady state + 80 GB out) | $28.65 | $28.65 | $343.80 | 5.7 % |
+| Amazon CloudWatch (EMF metrics, logs, alarms) | $16.44 | $25.89 | $216.18 | 3.6 % |
+| AWS WAF | $14.60 | $24.80 | $195.60 | 3.2 % |
+| Amazon API Gateway (HTTP API) | $12.50 | $31.63 | $188.26 | 3.1 % |
+| Amazon DynamoDB (on-demand + PITR) | $5.83 | $29.94 | $118.18 | 2.0 % |
+| AWS KMS | $5.50 | $5.50 | $66.00 | 1.1 % |
+| AWS Lambda (arm64) | $1.82 | $18.74 | $55.68 | 0.9 % |
 | Amazon SES | $1.60 | $5.60 | $27.20 | 0.5 % |
 | Amazon SQS | $1.60 | $1.60 | $19.20 | 0.3 % |
 | AWS Secrets Manager | $1.40 | $1.40 | $16.80 | 0.3 % |
@@ -48,10 +48,17 @@ The S3 line is priced at **steady state after 5 years**, the most expensive poin
 | AWS X-Ray (1 % sampling) | $0.62 | $1.49 | $9.18 | 0.2 % |
 | Amazon Cognito (Lite, 8,400 MAU < 10,000 free) | $0.00 | $0.00 | $0.00 | 0 % |
 | CloudTrail (management events, first trail) | $0.00 | $0.00 | $0.00 | 0 % |
-| **Total** | **$420.93** | **$682.00** | **$5,573.30** | |
+| **Total** | **$459.86** | **$720.93** | **$6,040.46** | |
 
-* **Average month: $464.44**, which is 46 % of the $1,000 budget. Even an exam month ($682) is $318 under it.
-* **Cost per student: $0.70 per year**, or $0.058 per student per month (8,000 students).
+* **Average month: $503.37**, which is 50 % of the $1,000 budget. Even an exam month ($721) is $279 under it.
+* **Cost per student: $0.76 per year**, or $0.063 per student per month (8,000 students).
+
+**Note on AWS Backup.** The calculator models only the first year of a backup plan: it rejects warm + cold
+retention over 365 days, and its year-1 price for the template's plan is $36.71 (line 31). The plan keeps monthly copies for
+5 years, so the table uses the **year-5 steady state**. That is 60 monthly copies (DynamoDB: 3 warm × 8 GB × $0.114 +
+57 cold × 8 GB × $0.0342; Aurora: 60 × 20 GB × $0.023) plus the daily copies ($30.39) and Aurora continuous backup ($0.81),
+for **$77.13** a month. All unit prices come from the calculator's own breakdown of line 31. The +$40.42 is the only
+figure in this report that is not a calculator line, and the CSV marks it `derived`.
 
 ### Baseline: the Assignment 2 design as built
 
@@ -60,11 +67,11 @@ The S3 line is priced at **steady state after 5 years**, the most expensive poin
 | Aurora 2 × db.r6g.large On-Demand | $499.97 | $499.97 | $5,999.64 |
 | CloudWatch (`PutMetricData` on every request, 140 metrics) | $159.03 | $421.37 | $2,433.04 |
 | X-Ray default sampling | $17.28 | $21.62 | $216.04 |
-| All other services (same as above) | $236.11 | $348.83 | $3,058.76 |
-| **Total** | **$912.39** | **$1,291.79** | **$11,707.48** |
+| All other services (same as above) | $275.04 | $387.76 | $3,525.92 |
+| **Total** | **$951.32** | **$1,330.72** | **$12,174.64** |
 
-The Assignment 2 design averaged **$975.62 a month**. That is inside the budget by only $24, and every exam month
-went **$292 over** it. The optimisation work in section 7 cut the annual bill by **$6,134 (52 %)**.
+The Assignment 2 design averages **$1,014.55 a month**, which is **over** the budget. Every exam month is $331 over.
+The optimisation work in section 7 cuts the annual bill by **$6,134 (50 %)**.
 
 ## 3. Hidden costs
 
@@ -79,19 +86,20 @@ These are the charges that a "compute + database" estimate misses:
 | Data transfer out | CloudFront 120 / 250 GB via India edges; tutor downloads from S3 80 GB × $0.12 | $13.08 / $27.25 + $9.60 | The calculator says to deduct CloudFront's always-free 1 TB and 10 M requests by hand. **Not deducted here**, so CloudFront is over-stated by up to ~$25 a month |
 | CloudWatch Logs | 8 / 20 GB ingested at $0.70 per GB | $5.60 / $14.00 | Rises a little with EMF (metrics now travel in logs) but replaces the API calls. Retention 30 days |
 | KMS | 1 customer managed key ($1) + ~1.5 M requests ($0.03 per 10 k) | $5.50 | S3 Bucket Keys keep request volume low; without them every upload and download would call KMS |
-| Backups | AWS Backup daily (35 d) + monthly (12 months) of DynamoDB and Aurora | $38.20 | The calculator prices each backup as a full copy, so this is an upper bound. Aurora's own 35-day continuous backup is free up to the cluster's size |
+| **Backups** | AWS Backup daily (35 d) + monthly (5 years) of DynamoDB and Aurora | $36.71 in year 1, **$77.13** by year 5 | Grows every month for 5 years, because nothing is deleted until a copy is 1,830 days old. The calculator prices each backup as a full copy, so this is an upper bound. Aurora snapshots are incremental, and its own 35-day continuous backup is free up to the cluster's size |
 | DynamoDB PITR | 5–8 GB at $0.228 per GB-month | ~$1.50 | Included in the DynamoDB line |
 | X-Ray | Default rule samples 1 request/s + 5 %, about 15–30 % of all traffic | $17.28 / $21.62 | 1 % rule (section 7) |
 
 ## 4. Top 3 cost components (optimised)
 
-1. **Aurora: $2,289 a year (41 %).** Two Serverless v2 instances are needed for the AZ-loss requirement, and the
+1. **Aurora: $2,289 a year (38 %).** Two Serverless v2 instances are needed for the AZ-loss requirement, and the
    minimum of 0.5 ACU each costs $73 a month even when idle. Exam sittings push it to ~8 ACU.
-2. **NAT gateways: $1,130 a year (20 %).** This is almost entirely the fixed hourly charge for one gateway per AZ.
+2. **NAT gateways: $1,130 a year (19 %).** This is almost entirely the fixed hourly charge for one gateway per AZ.
    Section 5 shows that replacing them with interface endpoints would cost more.
-3. **AWS Backup: $458 a year (8 %).** These are retention copies for the 5-year requirement and the 12 monthly
-   restore points. Moving monthly copies to cold storage after 90 days, or keeping only Aurora's free continuous
-   backup for the first 35 days, would reduce it.
+3. **AWS Backup: $926 a year at year 5 (15 %).** About 40 % of it is the daily AWS Backup copy of DynamoDB ($30.39
+   a month), which duplicates the 35-day point-in-time recovery the table already has. The rest is 60 monthly copies.
+   Dropping the daily rule for DynamoDB would save ~$365 a year. It is not applied, because the vault copy also
+   survives a deleted table or a compromised account, which PITR alone does not.
 
 ## 5. Service comparisons (calculator lines 32–37)
 
@@ -112,7 +120,7 @@ These are the charges that a "compute + database" estimate misses:
 | Aurora Serverless v2 (normal month, same usage) | $167.76 ($0.10 per ACU-hour) | **$153.16** ($0.09 per ACU-hour), −8.7 % |
 | Aurora db.r6g.large On-Demand | $0.313 per hour | $0.295 per hour |
 | NAT, 2 AZs + 2 IPv4 (normal month) | $94.03 ($0.059 per hour) | **$89.62** ($0.056 per hour), −4.7 % |
-| Estimated year (Aurora and NAT scaled by the measured differences; other lines kept) | $5,573 | ≈ $5,320 (−5 %) |
+| Estimated year (Aurora and NAT scaled by the measured differences; other lines kept) | $6,040 | ≈ $5,790 (−4 %) |
 | **Latency from Bhutan**, TCP connect = one round trip, 30 samples | min 88 ms, **p50 215 ms**, p90 571 ms | min 50 ms, **p50 95 ms**, p90 293 ms |
 | Services used here | All available | All available (Cognito, SES, Aurora Serverless v2, HTTP API) |
 
@@ -120,7 +128,7 @@ The latency was measured from a connection in Bhutan (`ipinfo` country BT) to ea
 on 2026-12-06 ([evidence](../evidence/region-latency/bhutan-to-aws.txt)). Traffic from Bhutan leaves through India,
 so Mumbai is about half the round trip of Singapore.
 
-**Assessment.** Mumbai is about 5 % cheaper and roughly twice as close. The difference matters less than the raw RTT
+**Assessment.** Mumbai is about 4 % cheaper and roughly twice as close. The difference matters less than the raw RTT
 suggests. The SPA and static files come from CloudFront edges in India. A student makes one autosave every 30 s,
 and a 215 ms round trip is invisible at that rate. Sign-in and exam start each take a handful of round trips,
 about 1 s from Singapore against 0.5 s from Mumbai. The brief fixes Singapore, and it meets the requirements.
@@ -134,7 +142,7 @@ closer to Bhutan.
 | 1 | Aurora provisioned 2 × db.r6g.large → **Serverless v2** (0.5–16 ACU), writer + reader kept for AZ failover | `exam-platform.yaml` (`AuroraInstanceClass=db.serverless`, `ServerlessV2ScalingConfiguration`) | −$332.21 | −$194.18 | **−$3,710.46** |
 | 2 | `PutMetricData` per request → **Embedded Metric Format** log lines; per-exam dimension removed | `app/backend/common.py`, `api.py`, `MetricsMode` parameter | −$142.59 | −$395.48 | **−$2,216.86** |
 | 3 | X-Ray default sampling → **1 % rule** (+1 trace/s reservoir) | `AWS::XRay::SamplingRule` | −$16.66 | −$20.13 | **−$206.86** |
-| | **Total** | | −$491.46 | −$609.79 | **−$6,134.18 (52 %)** |
+| | **Total** | | −$491.46 | −$609.79 | **−$6,134.18 (50 %)** |
 
 These are the Assignment 2 code and template changes in commit `c2db84e`. They were redeployed on Floci and both
 walkthroughs passed. Floci keeps `MetricsMode=api`, because it builds no metrics from EMF lines (tested: a valid
@@ -200,10 +208,10 @@ Other limits checked against the peak:
 ## 9. Feasibility verdict
 
 **Feasible, with margin.**
-* **Budget.** The optimised design averages **$464 a month** ($5,573 a year). That is 46 % of the $1,000 budget, and the
-  most expensive exam month ($682) is still inside it. The Assignment 2 design as built was only just within budget
-  on average ($976) and over budget in every exam month ($1,292). The three optimisations are therefore required,
-  not optional.
+* **Budget.** The optimised design averages **$503 a month** ($6,040 a year, with backups at their year-5 peak).
+  That is 50 % of the $1,000 budget, and the most expensive exam month ($721) is still inside it. The Assignment 2
+  design as built averages $1,015 and is over budget, with every exam month at $1,331. The three optimisations
+  are therefore required, not optional.
 * **Resilience.** The four failure tests ([infra](../infra/README.md)) meet the targets. Measured RPO was at most 2 s
   against 5 minutes, and RTO at most 61 s against 1 hour.
 * **Retention.** 5-year file retention costs about $29 a month at steady state, thanks to lifecycle tiers.
