@@ -86,5 +86,3 @@ usually within 30 seconds; the cluster endpoint follows it. Each AZ has its own 
 route table, so outbound email does not depend on the failed AZ. In the Floci test (`az-failure`),
 1,169 of 1,169 autosaves succeeded after the failure, the writer failed over in 5.9 s, and no attempt
 lost an answer. The Cloud Architecture Lab AZ-A outage also returned HTTP 200 via AZ-B.
-</content>
-</invoke>

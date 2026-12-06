@@ -71,5 +71,3 @@ Every service in the design: its role, why it was chosen over the obvious altern
 | **AWS Backup** | Policy-based backups kept 5 years | One plan covers Aurora and DynamoDB with separate retention | Vault encrypted with the CMK. Daily rule (19:00 UTC) kept 35 days; monthly rule (1st of month) moved to cold storage after 90 days and kept 1,830 days. Selection lists the Aurora cluster and the answers table explicitly. | Aurora, DynamoDB |
 | **CloudFormation** | All infrastructure as code (two stacks: regional, edge) | Native, no state file to host; drift detection | `exam-platform` (ap-southeast-1) and `exam-edge` (us-east-1), deployed by `scripts/deploy.sh` | All resources |
 | **GitHub Actions** | CI/CD: a push to `main` redeploys | Already where the code lives; free minutes | `.github/workflows/assignment-02.yml`: deploys to Floci and runs both walkthroughs as smoke tests. An optional `aws` job uses OIDC to assume a deploy role (no long-lived keys). | CloudFormation, IAM OIDC |
-</content>
-</invoke>

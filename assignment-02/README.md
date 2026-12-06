@@ -138,5 +138,3 @@ Suggested 5-minute run, using commands from this README:
 4. Upload a 40 MB PDF as a student. Show the object (`aws s3api head-object`: KMS, version ID), the tutor email (`curl localhost:4566/_aws/ses`) and the submissions table.
 5. `simulate.sh az-failure`: watch the failover line and the 100 % success after it.
 6. Push a small change to `main` and show the Actions run redeploying.
-</content>
-</invoke>

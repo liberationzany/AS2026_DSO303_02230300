@@ -124,5 +124,3 @@ It found no single points of failure, bottlenecks, security issues or configurat
 *design* risks, all of them "dependency concentration" or "blast radius" notes on shared services: the
 Aurora writer, DynamoDB, the gateway endpoints, the DLQs and the worker functions. Those risks are
 accepted, and Assignment 3 revisits them.
-</content>
-</invoke>
