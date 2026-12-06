@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 40
     env:
       TARGET: floci
-      FLOCI_HOST_DATA_DIR: ${{ runner.temp }}/floci-data
       FLOCI_STORAGE_MODE: memory
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +36,8 @@ jobs:
       - name: Start Floci
         working-directory: aws-floci-course
         run: |
+          export FLOCI_HOST_DATA_DIR="$RUNNER_TEMP/floci-data"
+          echo "FLOCI_HOST_DATA_DIR=$FLOCI_HOST_DATA_DIR" >> "$GITHUB_ENV"
           mkdir -p "$FLOCI_HOST_DATA_DIR"
           docker compose up -d
           for i in $(seq 1 90); do
